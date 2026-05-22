@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils.text import slugify
 import uuid
-from accounts.models import ArtistProfile
+from accounts.models import ArtistProfile, User
 
 class Genre(models.Model):
     genre_id = models.UUIDField(
@@ -119,12 +119,10 @@ class Track(models.Model):
         on_delete=models.CASCADE,
         related_name='tracks'
     )
-    genre = models.ForeignKey(
-        Genre,
-        on_delete=models.SET_NULL,
-        null=True,
+    genre = models.CharField(
+        max_length=100,
         blank=True,
-        related_name='tracks'
+        null=True
     )
     title = models.CharField(
         max_length=200
@@ -160,6 +158,11 @@ class Track(models.Model):
     )
     updated_at = models.DateTimeField(
         auto_now=True
+    )
+    likes = models.ManyToManyField(
+        User,
+        blank=True,
+        related_name='liked_tracks'
     )
     def __str__(self):
         return self.title
@@ -277,3 +280,24 @@ class TrackFile(models.Model):
         ]
     def __str__(self):
         return f"{self.track.title} - {self.file_type}"
+
+class Comment(models.Model):
+    comment_id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    track = models.ForeignKey(
+        Track,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    def __str__(self):
+        return f"{self.user.username} commented on {self.track.title}"
