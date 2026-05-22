@@ -23,6 +23,9 @@ class User(AbstractUser):
     )
     def __str__(self):
         return self.username
+    @property
+    def id(self):
+        return self.user_id
 class ArtistProfile(models.Model):
     artist_id = models.UUIDField(
         primary_key=True,

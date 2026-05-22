@@ -129,6 +129,11 @@ class Track(models.Model):
     title = models.CharField(
         max_length=200
     )
+    audio_file = models.FileField(
+        upload_to='tracks/',
+        null=True,
+        blank=True
+    )
     description = models.TextField(
         blank=True,
         null=True
