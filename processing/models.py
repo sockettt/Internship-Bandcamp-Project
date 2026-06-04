@@ -33,6 +33,9 @@ class ProcessingJob(models.Model):
         choices=STATUS_CHOICES,
         default='pending'
     )
+    progress_percentage = models.PositiveIntegerField(
+        default=0
+    )
     retry_count = models.PositiveIntegerField(
         default=0
     )

@@ -3,11 +3,23 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from .serializers import TrackSerializer, UpdateTrackSerializer, CommentSerializer
-from .models import Track, Comment
+from .serializers import (TrackSerializer, UpdateTrackSerializer, CommentSerializer,
+ReleaseSerializer, ReleaseTrackSerializer, PublicReleaseDetailSerializer,  GenreSerializer)
+from .models import Track, Comment, Release, ReleaseTrack, Genre
 from accounts.permissions import IsArtist
+from accounts.models import ArtistProfile
 from rest_framework.parsers import MultiPartParser, FormParser
-from django.http import FileResponse
+from django.http import FileResponse, StreamingHttpResponse
+from .streaming import stream_file
+from django.db.models import Q, Avg, Count, Sum
+from django.utils import timezone
+from processing.tasks import process_track_upload
+import os
+from music.models import Track, ListeningSession
+import mimetypes
+from accounts.models import ArtistProfile
+from django.db.models.functions import Coalesce
+
 class CreateTrackView(APIView):
     permission_classes = [IsAuthenticated, IsArtist]
     parser_classes = [MultiPartParser, FormParser]
@@ -17,6 +29,9 @@ class CreateTrackView(APIView):
             artist_profile = request.user.artist_profile
             track = serializer.save(
                 artist=artist_profile
+            )
+            process_track_upload.delay(
+                str(track.track_id)
             )
             return Response({
                 'message': 'Track created successfully',
@@ -61,6 +76,10 @@ class TrackDetailView(APIView):
 
 class UpdateTrackView(APIView):
     permission_classes = [IsAuthenticated, IsArtist]
+    parser_classes = [
+        MultiPartParser,
+        FormParser
+    ]
     def patch(self, request, track_id):
         try:
             track = Track.objects.get(track_id=track_id)
@@ -125,20 +144,42 @@ class PublicTrackListView(APIView):
         return Response(serializer.data)
 
 class PublicTrackDetailView(APIView):
+
     permission_classes = [AllowAny]
-    def get(self, request, track_id):
+
+    def get(
+        self,
+        request,
+        track_id
+    ):
+
         try:
+
             track = Track.objects.get(
                 track_id=track_id,
                 visibility_status='public'
             )
+
         except Track.DoesNotExist:
+
             return Response(
-                {'error': 'Track not found'},
+                {
+                    'error':
+                    'Track not found'
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
-        serializer = TrackSerializer(track)
-        return Response(serializer.data)
+
+        serializer = TrackSerializer(
+            track,
+            context={
+                "request": request
+            }
+        )
+
+        return Response(
+            serializer.data
+        )
 
 class StreamTrackView(APIView):
     permission_classes = []
@@ -148,13 +189,23 @@ class StreamTrackView(APIView):
                 track_id=track_id,
                 visibility_status='public'
             )
+            track.plays_count += 1
+            session_user = None
+            if request.user.is_authenticated:
+                session_user = request.user
+            ListeningSession.objects.create(
+                user=session_user,
+                track=track
+            )
+            track.save(update_fields=['plays_count'])
             if not track.audio_file:
                 return Response(
                     {'error': 'No audio file found'},
                     status=status.HTTP_404_NOT_FOUND
                 )
-            return FileResponse(
-                track.audio_file.open('rb'),
+            return stream_file(
+                request=request,
+                file_path=track.audio_file.path,
                 content_type='audio/mpeg'
             )
         except Track.DoesNotExist:
@@ -216,6 +267,77 @@ class CreateCommentView(APIView):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+class CreateReleaseView(APIView):
+    permission_classes = [IsAuthenticated]
+    def post(self, request):
+        if request.user.role != 'artist':
+            return Response(
+                {
+                    "error": "Only artists can create releases"
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+        try:
+            artist_profile = request.user.artist_profile
+        except ArtistProfile.DoesNotExist:
+            return Response(
+                {
+                    "error": "Artist profile not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+        serializer = ReleaseSerializer(
+            data=request.data
+        )
+        if serializer.is_valid():
+
+            serializer.save(
+                artist=artist_profile
+            )
+            return Response(
+                {
+                    "message": "Release created successfully",
+                    "release": serializer.data
+                },
+                status=status.HTTP_201_CREATED
+            )
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+class MyReleaseListView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request):
+        if request.user.role != 'artist':
+            return Response(
+                {
+                    "error": "Only artists can view releases"
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+        try:
+            artist_profile = request.user.artist_profile
+        except ArtistProfile.DoesNotExist:
+            return Response(
+                {
+                    "error": "Artist profile not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+        releases = Release.objects.filter(
+            artist=artist_profile
+        ).order_by('-created_at')
+
+        serializer = ReleaseSerializer(
+            releases,
+            many=True
+        )
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
 class TrackCommentListView(APIView):
     permission_classes = [AllowAny]
     def get(self, request, track_id):
@@ -236,3 +358,455 @@ class TrackCommentListView(APIView):
             many=True
         )
         return Response(serializer.data)
+
+class SearchTrackView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request):
+        query = request.GET.get('q')
+        if not query:
+            return Response(
+                {"error": "Search query is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        tracks = Track.objects.filter(
+            Q(title__icontains=query) |
+            Q(description__icontains=query),
+            visibility_status='public'
+        )
+        serializer = TrackSerializer(tracks, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class AddTrackToReleaseView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, release_id):
+
+        if request.user.role != 'artist':
+            return Response(
+                {"error": "Only artists can add tracks"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            artist_profile = request.user.artist_profile
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=artist_profile
+            )
+
+        except Release.DoesNotExist:
+            return Response(
+                {"error": "Release not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        track_id = request.data.get("track")
+        track_number = request.data.get("track_number")
+
+        try:
+            track = Track.objects.get(
+                track_id=track_id,
+                artist=artist_profile
+            )
+
+        except Track.DoesNotExist:
+            return Response(
+                {"error": "Track not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        release_track = ReleaseTrack.objects.create(
+            release=release,
+            track=track,
+            track_number=track_number
+        )
+
+        release.total_tracks = (
+            release.release_tracks.count()
+        )
+
+        release.save()
+
+        serializer = ReleaseTrackSerializer(
+            release_track
+        )
+
+        return Response(
+            {
+                "message":
+                    "Track added successfully",
+
+                "release_track":
+                    serializer.data
+            },
+            status=status.HTTP_201_CREATED
+        )
+
+class ReleaseTrackListView(APIView):
+    def get(self, request, release_id):
+        try:
+            release = Release.objects.get(
+                release_id=release_id
+            )
+        except Release.DoesNotExist:
+            return Response(
+                {
+                    "error": "Release not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+        release_tracks = ReleaseTrack.objects.filter(
+            release=release
+        )
+        serializer = ReleaseTrackSerializer(
+            release_tracks,
+            many=True
+        )
+        return Response(serializer.data)
+
+class PublicReleaseListView(APIView):
+    def get(self, request):
+        releases = Release.objects.filter(
+            visibility_status='public',
+            is_published=True
+        )
+        serializer = ReleaseSerializer(
+            releases,
+            many=True
+        )
+        return Response(serializer.data)
+
+class PublicReleaseDetailView(APIView):
+    def get(self, request, release_id):
+        try:
+            release = Release.objects.get(
+                release_id=release_id,
+                visibility_status='public',
+                is_published=True
+            )
+        except Release.DoesNotExist:
+            return Response(
+                {
+                    "error": "Release not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+        serializer = PublicReleaseDetailSerializer(release)
+        return Response(serializer.data)
+
+class PublishReleaseView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, release_id):
+
+        try:
+
+            artist_profile = (
+                request.user.artist_profile
+            )
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=artist_profile
+            )
+
+        except Release.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                        "Release not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if (
+            release.release_tracks.count()
+            == 0
+        ):
+            return Response(
+                {
+                    "error":
+                        "Cannot publish an empty release"
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        release.is_published = True
+
+        release.published_at = (
+            timezone.now()
+        )
+
+        release.visibility_status = (
+            "public"
+        )
+
+        release.save()
+
+        return Response(
+            {
+                "message":
+                    "Release published successfully"
+            },
+            status=status.HTTP_200_OK
+        )
+
+class UpdateListeningSessionView(APIView):
+    permission_classes = [IsAuthenticated]
+    def post(self, request):
+        session_id = request.data.get('session_id')
+        listened_seconds = request.data.get('listened_seconds')
+        try:
+            session = ListeningSession.objects.get(
+                session_id=session_id,
+                user=request.user
+            )
+            session.listened_seconds = listened_seconds
+            if session.track.duration_seconds > 0:
+                completion = (
+                    listened_seconds /
+                    session.track.duration_seconds
+                ) * 100
+                session.completion_percentage = round(
+                    completion,
+                    2
+                )
+            session.ended_at = timezone.now()
+            session.save()
+            return Response({
+                'message': 'Listening session updated',
+                'completion_percentage': session.completion_percentage
+            })
+        except ListeningSession.DoesNotExist:
+            return Response(
+                {
+                    'error': 'Session not found'
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+class TrackAnalyticsView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, track_id):
+        try:
+            track = Track.objects.get(
+                track_id=track_id
+            )
+            sessions = ListeningSession.objects.filter(
+                track=track
+            )
+            total_sessions = sessions.count()
+            average_completion = sessions.aggregate(
+                Avg('completion_percentage')
+            )['completion_percentage__avg']
+            if average_completion is None:
+                average_completion = 0
+            full_completions = sessions.filter(
+                completion_percentage__gte=90
+            ).count()
+            return Response({
+                'title': track.title,
+                'plays_count': track.plays_count,
+                'total_listening_sessions': total_sessions,
+                'average_completion_percentage': round(
+                    average_completion,
+                    2
+                ),
+                'full_completions': full_completions
+            })
+        except Track.DoesNotExist:
+            return Response(
+                {
+                    'error': 'Track not found'
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+class TrendingTracksView(APIView):
+    permission_classes = []
+    def get(self, request):
+        tracks = Track.objects.filter(
+            visibility_status='public'
+        ).annotate(
+            likes_count=Count('likes')
+        ).order_by(
+            '-plays_count',
+            '-likes_count'
+        )[:10]
+        serializer = TrackSerializer(
+            tracks,
+            many=True,
+            context={'request': request}
+        )
+        return Response(serializer.data)
+
+class ArtistAnalyticsView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, artist_id):
+        try:
+            artist = ArtistProfile.objects.get(
+                artist_id=artist_id
+            )
+            tracks = Track.objects.filter(
+                artist=artist
+            )
+            total_tracks = tracks.count()
+            total_plays = tracks.aggregate(
+                Sum('plays_count')
+            )['plays_count__sum']
+            if total_plays is None:
+                total_plays = 0
+            sessions = ListeningSession.objects.filter(
+                track__artist=artist
+            )
+            total_sessions = sessions.count()
+            average_completion = sessions.aggregate(
+                Avg('completion_percentage')
+            )['completion_percentage__avg']
+            if average_completion is None:
+                average_completion = 0
+            top_tracks = tracks.order_by(
+                '-plays_count'
+            )[:5]
+            top_tracks_data = []
+            for track in top_tracks:
+                top_tracks_data.append({
+                    'title': track.title,
+                    'plays_count': track.plays_count
+                })
+            return Response({
+                'artist': artist.artist_name,
+                'total_tracks': total_tracks,
+                'total_plays': total_plays,
+                'total_listening_sessions': total_sessions,
+                'average_completion_percentage': round(
+                    average_completion,
+                    2
+                ),
+                'top_tracks': top_tracks_data
+            })
+        except ArtistProfile.DoesNotExist:
+            return Response(
+                {
+                    'error': 'Artist not found'
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+class TopArtistsAPIView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request):
+        artists = ArtistProfile.objects.annotate(
+            total_plays=Coalesce(Sum('tracks__plays_count'), 0),
+            total_tracks=Count('tracks')
+        ).order_by('-total_plays')[:10]
+        data = []
+        for artist in artists:
+            data.append({
+                'artist_id': str(artist.artist_id),
+                'artist_name': artist.artist_name,
+                'total_plays': artist.total_plays or 0,
+                'total_tracks': artist.total_tracks
+            })
+        return Response(data)
+    
+class GenreListView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request):
+        genres = Genre.objects.all().order_by(
+            "name"
+        )
+        serializer = GenreSerializer(
+            genres,
+            many=True
+        )
+        return Response(
+            serializer.data
+        )
+
+class DeleteReleaseView(APIView):
+    permission_classes = [
+        IsAuthenticated
+    ]
+    def delete(
+        self,
+        request,
+        release_id
+    ):
+        try:
+            artist = request.user.artist_profile
+
+            release = Release.objects.get(
+                    release_id=release_id,
+                    artist=artist
+                )
+        except Release.DoesNotExist:
+            return Response(
+                {
+                    "error":
+                    "Release not found"
+                },
+                status=
+                status.HTTP_404_NOT_FOUND
+            )
+        release.delete()
+        return Response(
+            {
+                "message":
+                "Release deleted successfully"
+            }
+        )
+
+class UpdateReleaseView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, release_id):
+
+        try:
+            artist_profile = request.user.artist_profile
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=artist_profile
+            )
+
+        except ArtistProfile.DoesNotExist:
+            return Response(
+                {
+                    "error": "Artist profile not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Release.DoesNotExist:
+            return Response(
+                {
+                    "error": "Release not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = ReleaseSerializer(
+            release,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+
+            serializer.save()
+
+            return Response(
+                {
+                    "message": "Release updated successfully",
+                    "release": serializer.data
+                }
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+

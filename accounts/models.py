@@ -26,6 +26,7 @@ class User(AbstractUser):
     @property
     def id(self):
         return self.user_id
+
 class ArtistProfile(models.Model):
     artist_id = models.UUIDField(
         primary_key=True,
@@ -54,7 +55,7 @@ class ArtistProfile(models.Model):
         blank=True,
         null=True
     )
-    creation_date = models.DateTimeField(
+    created_at = models.DateTimeField(
         auto_now_add=True
     )
     def __str__(self):

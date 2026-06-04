@@ -2,6 +2,8 @@ from django.db import models
 from django.utils.text import slugify
 import uuid
 from accounts.models import ArtistProfile, User
+from django.contrib.auth import get_user_model
+User = get_user_model()
 
 class Genre(models.Model):
     genre_id = models.UUIDField(
@@ -109,6 +111,10 @@ class Track(models.Model):
         ('completed', 'Completed'),
         ('failed', 'Failed'),
     ]
+    TRACK_TYPE_CHOICES = [
+        ('single', 'Single'),
+        ('album_track', 'Album Track'),
+    ]
     track_id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -132,6 +138,16 @@ class Track(models.Model):
         null=True,
         blank=True
     )
+    cover_artwork = models.ImageField(
+        upload_to='track_covers/',
+        blank=True,
+        null=True
+    )
+    track_type = models.CharField(
+        max_length=20,
+        choices=TRACK_TYPE_CHOICES,
+        default='single'
+    )
     description = models.TextField(
         blank=True,
         null=True
@@ -140,12 +156,16 @@ class Track(models.Model):
         null=True,
         blank=True
     )
+    waveform_data = models.JSONField(
+        null=True,
+        blank=True
+    )
     visibility_status = models.CharField(
         max_length=20,
         choices=VISIBILITY_CHOICES,
         default='private'
     )
-    play_count = models.PositiveBigIntegerField(
+    plays_count = models.PositiveIntegerField(
         default=0
     )
     transcoding_status = models.CharField(
@@ -166,6 +186,40 @@ class Track(models.Model):
     )
     def __str__(self):
         return self.title
+
+class ListeningSession(models.Model):
+    session_id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='listening_sessions',
+        null=True,
+        blank=True
+    )
+    track = models.ForeignKey(
+        Track,
+        on_delete=models.CASCADE,
+        related_name='listening_sessions'
+    )
+    started_at = models.DateTimeField(
+        auto_now_add=True
+    )
+    ended_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+    listened_seconds = models.PositiveIntegerField(
+        default=0
+    )
+    completion_percentage = models.FloatField(
+        default=0
+    )
+    def __str__(self):
+        return f"{self.track.title} session"
     
 class ReleaseTrack(models.Model):
     release_track_id = models.UUIDField(

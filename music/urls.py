@@ -1,8 +1,10 @@
 from django.urls import path
-from .views import (CreateTrackView, ArtistTrackListView,TrackDetailView, 
+from .views import (AddTrackToReleaseView, ArtistAnalyticsView, CreateReleaseView, CreateTrackView, ArtistTrackListView, GenreListView, 
+                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
                     UpdateTrackView, DeleteTrackView, PublicTrackListView,
                     PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
-                    CreateCommentView, TrackCommentListView)
+                    CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
+                    UpdateReleaseView)
 urlpatterns = [
     path(
         'tracks/create/',
@@ -58,5 +60,80 @@ urlpatterns = [
         'tracks/<uuid:track_id>/comment/',
         CreateCommentView.as_view(),
         name='create-comment'
+    ),
+    path(
+        'search/',
+        SearchTrackView.as_view(),
+        name='search-tracks'
+    ),
+    path(
+        'releases/create/',
+        CreateReleaseView.as_view(),
+        name='create-release'
+    ),
+    path(
+        'releases/',
+        MyReleaseListView.as_view(),
+        name='my-release-list'
+    ),
+    path(
+        'releases/<uuid:release_id>/add-track/',
+        AddTrackToReleaseView.as_view(),
+        name='add-track-to-release'
+    ),
+    path(
+        'releases/<uuid:release_id>/tracks/',
+        ReleaseTrackListView.as_view(),
+        name='release-track-list'
+    ),
+    path(
+        'public/releases/',
+        PublicReleaseListView.as_view(),
+        name='public-release-list'
+    ),
+    path(
+        'public/releases/<uuid:release_id>/',
+        PublicReleaseDetailView.as_view(),
+        name='public-release-detail'
+    ),
+    path(
+        'releases/<uuid:release_id>/publish/',
+        PublishReleaseView.as_view(),
+        name='publish-release'
+    ),
+    path(
+        'listening-sessions/update/',
+        UpdateListeningSessionView.as_view()
+    ),
+    path(
+        'tracks/<uuid:track_id>/analytics/',
+        TrackAnalyticsView.as_view()
+    ),
+    path(
+        'tracks/trending/',
+        TrendingTracksView.as_view(),
+        name='trending-tracks'
+    ),
+    path(
+        'artists/<uuid:artist_id>/analytics/',
+        ArtistAnalyticsView.as_view()
+    ),
+    path(
+        'artists/top/',
+        TopArtistsAPIView.as_view()
+    ),
+    path(
+        "genres/",
+        GenreListView.as_view()
+    ),
+    path(
+        'releases/<uuid:release_id>/delete/',
+        DeleteReleaseView.as_view(),
+        name='delete-release'
+    ),
+    path(
+        'releases/<uuid:release_id>/update/',
+        UpdateReleaseView.as_view(),
+        name='update-release'
     ),
 ]
