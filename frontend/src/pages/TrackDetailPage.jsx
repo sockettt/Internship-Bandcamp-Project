@@ -1,0 +1,347 @@
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  useParams,
+} from "react-router-dom";
+
+import {
+  Music2,
+  Heart,
+  Play,
+  Pause,
+} from "lucide-react";
+
+import {
+  Link,
+} from "react-router-dom";
+
+import api from "../services/api";
+
+import CommentsSection
+from "../components/CommentsSection";
+
+import {
+  usePlayer,
+} from "../context/PlayerContext";
+
+function TrackDetailPage() {
+
+  const { trackId } =
+    useParams();
+
+  const {
+    currentTrack,
+    isPlaying,
+    playTrack,
+    pauseTrack,
+    resumeTrack,
+  } = usePlayer();
+
+  const [track,
+    setTrack] =
+    useState(null);
+
+  const [loading,
+    setLoading] =
+    useState(true);
+
+  const [likesCount,
+    setLikesCount] =
+    useState(0);
+
+  const [liked,
+    setLiked] =
+    useState(false);
+
+  useEffect(() => {
+
+    fetchTrack();
+
+  }, [trackId]);
+
+  async function fetchTrack() {
+
+    try {
+
+      const response =
+        await api.get(
+          `/music/public/tracks/${trackId}/`
+        );
+
+      setTrack(
+        response.data
+      );
+
+      setLikesCount(
+        response.data.likes_count
+      );
+
+      setLiked(
+        response.data.liked_by_user
+      );
+
+    } catch (error) {
+
+      console.error(
+        error
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+  }
+
+  async function toggleLike() {
+
+    try {
+
+      const response =
+        await api.post(
+          `/music/tracks/${trackId}/like/`
+        );
+
+      setLikesCount(
+        response.data.likes_count
+      );
+
+      setLiked(
+        response.data.message ===
+        "Track liked"
+      );
+
+    } catch (error) {
+
+      console.error(
+        error
+      );
+
+      alert(
+        "Please login first"
+      );
+    }
+  }
+
+  async function handlePlayTrack() {
+
+    if (
+      currentTrack?.track_id ===
+      track.track_id
+    ) {
+
+      if (isPlaying) {
+
+        pauseTrack();
+
+      } else {
+
+        resumeTrack();
+
+      }
+
+      return;
+    }
+
+    await playTrack({
+      track_id:
+        track.track_id,
+
+      title:
+        track.title,
+
+      artist_name:
+        track.artist_name,
+    });
+  }
+
+  if (loading) {
+    return <h2>Loading...</h2>;
+  }
+
+  if (!track) {
+    return <h2>Track not found</h2>;
+  }
+
+  return (
+
+    <div className="track-detail-page">
+
+      <div className="track-detail-card">
+
+        <div className="track-art">
+          {track.display_artwork ? (
+
+            <img
+              src={
+                `http://127.0.0.1:8000${track.display_artwork}`
+              }
+              alt={track.title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+            />
+
+          ) : (
+
+            <Music2 size={64} />
+
+          )}
+        </div>
+
+        <div className="track-detail-info">
+
+          <h1>
+            {track.title}
+          </h1>
+
+          <h3>
+
+            <Link
+              to={`/artists/${track.artist_id}`}
+              className="artist-link"
+            >
+
+              {track.artist_name
+                ?.split(" ")
+                .map(
+                  word =>
+                    word.charAt(0).toUpperCase() +
+                    word.slice(1)
+                )
+                .join(" ")}
+
+            </Link>
+
+          </h3>
+
+          <p className="detail-genre">
+            {track.genre}
+          </p>
+
+          <button
+            onClick={
+              handlePlayTrack
+            }
+            style={{
+              marginTop: "15px",
+              marginBottom: "20px",
+              padding:
+                "12px 24px",
+              background:
+                "#8b5cf6",
+              color:
+                "white",
+              border:
+                "none",
+              borderRadius:
+                "8px",
+              cursor:
+                "pointer",
+              display:
+                "flex",
+              alignItems:
+                "center",
+              gap:
+                "8px",
+              fontSize:
+                "16px",
+              fontWeight:
+                "bold",
+            }}
+          >
+
+            {currentTrack?.track_id ===
+              track.track_id &&
+            isPlaying ? (
+
+              <Pause size={18} />
+
+            ) : (
+
+              <Play size={18} />
+
+            )}
+
+            {currentTrack?.track_id ===
+              track.track_id &&
+            isPlaying
+
+              ? "Pause"
+
+              : "Play Track"}
+
+          </button>
+
+          <div className="detail-stats">
+
+            <span>
+              ⏱ {track.duration_seconds}s
+            </span>
+
+            <span>
+              ▶ {track.plays_count} plays
+            </span>
+
+            <button
+              className="like-button"
+              onClick={
+                toggleLike
+              }
+            >
+
+              <Heart
+                size={18}
+                fill={
+                  liked
+                    ? "#ef4444"
+                    : "none"
+                }
+                color={
+                  liked
+                    ? "#ef4444"
+                    : "white"
+                }
+              />
+
+              {likesCount} likes
+
+            </button>
+
+          </div>
+
+          <div className="detail-description">
+
+            <h2>
+              Description
+            </h2>
+
+            <p>
+
+              {track.description ||
+
+                "No description available."}
+
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <CommentsSection
+        trackId={trackId}
+      />
+
+    </div>
+
+  );
+}
+
+export default TrackDetailPage;
