@@ -80,10 +80,6 @@ function Navbar() {
           Home
         </Link>
 
-        <Link to="/trending">
-          Trending
-        </Link>
-
         {user?.role === "artist" && (
           <Link to="/dashboard">
             Dashboard

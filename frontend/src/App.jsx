@@ -3,18 +3,18 @@ import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layout/MainLayout";
 
 import HomePage from "./pages/HomePage";
-import TrendingPage from "./pages/TrendingPage";
+
 import LoginPage from "./pages/LoginPage";
+
 import RegisterPage from "./pages/RegisterPage";
 
 import TrackDetailPage from "./pages/TrackDetailPage";
+
 import ArtistPage from "./pages/ArtistPage";
 
 import SearchPage from "./pages/SearchPage";
 
 import DashboardPage from "./pages/DashboardPage";
-
-import CreateTrackPage from "./pages/CreateTrackPage";
 
 import EditTrackPage from "./pages/EditTrackPage";
 
@@ -28,6 +28,8 @@ import EditReleasePage from "./pages/EditReleasePage";
 
 import EditArtistProfilePage from "./pages/EditArtistProfilePage";
 
+import CreateReleaseTrackPage from "./pages/CreateReleaseTrackPage";
+
 function App() {
 
   return (
@@ -37,10 +39,6 @@ function App() {
 
         <Route index element={<HomePage />} />
 
-        <Route
-          path="trending"
-          element={<TrendingPage />}
-        />
         <Route
           path="tracks/:trackId"
           element={<TrackDetailPage />}
@@ -66,11 +64,6 @@ function App() {
           element={<EditTrackPage />}
         />
 
-        <Route
-          path="dashboard/upload"
-          element={<CreateTrackPage />}
-        />
-        
         <Route
           path="search"
           element={<SearchPage />}
@@ -107,6 +100,11 @@ function App() {
           element={
             <EditArtistProfilePage />
           }
+        />
+
+        <Route
+          path="dashboard/releases/:releaseId/tracks/create"
+          element={<CreateReleaseTrackPage />}
         />
 
       </Route>

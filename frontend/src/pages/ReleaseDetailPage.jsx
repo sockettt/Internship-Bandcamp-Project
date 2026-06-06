@@ -6,6 +6,7 @@ import {
 import {
   useParams,
   Link,
+  useNavigate,
 } from "react-router-dom";
 
 import {
@@ -19,21 +20,16 @@ function ReleaseDetailPage() {
   const { releaseId } =
     useParams();
 
+  const navigate =
+    useNavigate();
+
+  const [release,
+    setRelease] =
+    useState(null);
+
   const [tracks,
     setTracks] =
     useState([]);
-
-  const [myTracks,
-    setMyTracks] =
-    useState([]);
-
-  const [selectedTrack,
-    setSelectedTrack] =
-    useState("");
-
-  const [trackNumber,
-    setTrackNumber] =
-    useState("");
 
   const [loading,
     setLoading] =
@@ -41,10 +37,31 @@ function ReleaseDetailPage() {
 
   useEffect(() => {
 
+    fetchRelease();
     fetchTracks();
-    fetchMyTracks();
 
   }, []);
+
+  async function fetchRelease() {
+
+    try {
+
+      const response =
+        await api.get(
+          `/music/releases/${releaseId}/`
+        );
+
+      setRelease(
+        response.data
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+    }
+
+  }
 
   async function fetchTracks() {
 
@@ -71,73 +88,6 @@ function ReleaseDetailPage() {
 
   }
 
-  async function fetchMyTracks() {
-
-    try {
-
-      const response =
-        await api.get(
-          "/music/tracks/"
-        );
-
-      setMyTracks(
-        response.data
-      );
-
-    } catch (error) {
-
-      console.error(error);
-
-    }
-
-  }
-
-  async function addTrack() {
-
-    if (
-      !selectedTrack ||
-      !trackNumber
-    ) {
-
-      alert(
-        "Please select a track and track number"
-      );
-
-      return;
-
-    }
-
-    try {
-
-      await api.post(
-        `/music/releases/${releaseId}/add-track/`,
-        {
-          track:
-            selectedTrack,
-
-          track_number:
-            trackNumber,
-        }
-      );
-
-      setSelectedTrack("");
-      setTrackNumber("");
-
-      fetchTracks();
-      fetchMyTracks();
-
-    } catch (error) {
-
-      console.error(error);
-
-      alert(
-        "Failed to add track"
-      );
-
-    }
-
-  }
-
   async function deleteTrack(
     trackId
   ) {
@@ -158,7 +108,6 @@ function ReleaseDetailPage() {
       );
 
       fetchTracks();
-      fetchMyTracks();
 
     } catch (error) {
 
@@ -168,32 +117,101 @@ function ReleaseDetailPage() {
 
   }
 
-  async function publishRelease() {
+  async function deleteRelease() {
+
+    const confirmDelete =
+      window.confirm(
+        "Delete this release and all its tracks?"
+      );
+
+    if (!confirmDelete) {
+      return;
+    }
+
+    try {
+
+      await api.delete(
+        `/music/releases/${releaseId}/delete/`
+      );
+
+      navigate(
+        "/dashboard"
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to delete release"
+      );
+
+    }
+
+  }
+
+  async function tryPublish(
+    forcePublish = false
+  ) {
 
     try {
 
       await api.post(
-        `/music/releases/${releaseId}/publish/`
+        `/music/releases/${releaseId}/publish/`,
+        {
+          force_publish:
+            forcePublish
+        }
       );
 
       alert(
         "Release published successfully!"
       );
 
+      fetchTracks();
+
     } catch (error) {
 
-      console.error(error);
+      const data =
+        error?.response?.data;
+
+      if (
+        data?.requires_confirmation
+      ) {
+
+        const confirmed =
+          window.confirm(
+            `${data.warning}\n\n${data.suggestion}\n\nPublish anyway?`
+          );
+
+        if (confirmed) {
+
+          await tryPublish(
+            true
+          );
+
+        }
+
+        return;
+      }
 
       alert(
-        error?.response?.data?.error ||
+        data?.error ||
         "Failed to publish release"
       );
-
     }
+  }
+
+  async function publishRelease() {
+
+    await tryPublish(false);
 
   }
 
-  if (loading) {
+  if (
+    loading ||
+    !release
+  ) {
 
     return (
       <h2>
@@ -207,106 +225,137 @@ function ReleaseDetailPage() {
 
     <div className="release-detail-page">
 
-      <h1>
-        Release Details
-      </h1>
-
-      <br />
-      <br />
-
-      {/* ADD TRACK */}
-
-      <h2>
-        Add Track
-      </h2>
-
-      <br />
+      {/* RELEASE HEADER */}
 
       <div
         style={{
           display: "flex",
-          gap: "10px",
-          marginBottom: "20px",
+          gap: "30px",
+          marginBottom: "40px",
+          alignItems: "center",
           flexWrap: "wrap",
         }}
       >
 
-        <select
-          value={selectedTrack}
-          onChange={(e) =>
-            setSelectedTrack(
-              e.target.value
-            )
-          }
-        >
+        {release.cover_artwork ? (
 
-          <option value="">
-            Select Track
-          </option>
+          <img
+            src={
+              `http://127.0.0.1:8000${release.cover_artwork}`
+            }
+            alt={release.title}
+            style={{
+              width: "250px",
+              height: "250px",
+              objectFit: "cover",
+              borderRadius: "12px",
+            }}
+          />
 
-          {myTracks
-            .filter(
-              track =>
-                !track.release_id
-            )
-            .map(track => (
+        ) : (
 
-              <option
-                key={track.track_id}
-                value={track.track_id}
-              >
+          <div
+            style={{
+              width: "250px",
+              height: "250px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              border: "1px solid #333",
+              borderRadius: "12px",
+            }}
+          >
 
-                {track.title}
+            <Music2 size={80} />
 
-              </option>
+          </div>
 
-          ))}
+        )}
 
-        </select>
+        <div>
 
-        <input
-          type="number"
-          placeholder="Track Number"
-          value={trackNumber}
-          onChange={(e) =>
-            setTrackNumber(
-              e.target.value
-            )
-          }
-        />
+          <p
+            style={{
+              color: "#9f6cff",
+              marginBottom: "10px",
+            }}
+          >
 
-        <button
-          onClick={addTrack}
-        >
-          Add Track
-        </button>
+            {release.release_type
+              ?.toUpperCase()}
+
+          </p>
+
+          <h1>
+            {release.title}
+          </h1>
+
+          <p>
+            {release.total_tracks}
+            {" "}
+            tracks
+          </p>
+
+          <p>
+
+            Status:
+            {" "}
+
+            {release.is_published
+              ? "Published"
+              : "Draft"}
+
+          </p>
+
+        </div>
 
       </div>
 
-      {/* PUBLISH */}
+      {/* ACTIONS */}
 
-      <button
-        onClick={publishRelease}
+      <div
         style={{
+          display: "flex",
+          gap: "15px",
+          flexWrap: "wrap",
           marginBottom: "40px",
         }}
       >
 
-        Publish Release
+        <Link
+          to={`/dashboard/releases/${releaseId}/edit`}
+        >
+          Edit Release
+        </Link>
 
-      </button>
+        <Link
+          to={`/dashboard/releases/${releaseId}/tracks/create`}
+        >
+          Add Track
+        </Link>
+
+        <button
+          onClick={publishRelease}
+        >
+          Publish Release
+        </button>
+
+        <button
+          onClick={deleteRelease}
+        >
+          Delete Release
+        </button>
+
+      </div>
 
       {/* TRACKS */}
 
       <h2
         style={{
-          marginTop: "20px",
           marginBottom: "25px",
         }}
       >
-
-        Tracks In This Release
-
+        Tracks
       </h2>
 
       {tracks.length === 0 && (
@@ -329,129 +378,130 @@ function ReleaseDetailPage() {
           )
           .map(track => (
 
-          <div
-            key={
-              track.release_track_id
-            }
-            className="track-card"
-          >
-
             <div
-              className="track-art"
+              key={
+                track.release_track_id
+              }
+              className="track-card"
             >
 
-              {track.display_artwork ? (
+              <div
+                className="track-art"
+              >
 
-                <img
-                  src={
-                    `http://127.0.0.1:8000${track.display_artwork}`
-                  }
-                  alt={
-                    track.track_title
-                  }
+                {track.display_artwork ? (
+
+                  <img
+                    src={
+                      `http://127.0.0.1:8000${track.display_artwork}`
+                    }
+                    alt={
+                      track.track_title
+                    }
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                    }}
+                  />
+
+                ) : (
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent:
+                        "center",
+                      alignItems:
+                        "center",
+                      height: "100%",
+                    }}
+                  >
+
+                    <Music2
+                      size={64}
+                    />
+
+                  </div>
+
+                )}
+
+              </div>
+
+              <div
+                className="track-info"
+              >
+
+                <p
                   style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
+                    color: "#9f6cff",
+                    marginBottom:
+                      "5px",
+                    fontWeight:
+                      "bold",
                   }}
-                />
+                >
 
-              ) : (
+                  Track #
+                  {track.track_number}
+
+                </p>
+
+                <h3>
+                  {track.track_title}
+                </h3>
+
+                <span>
+
+                  {track.plays_count}
+                  {" "}
+                  plays
+
+                </span>
 
                 <div
                   style={{
+                    marginTop: "15px",
                     display: "flex",
-                    justifyContent:
-                      "center",
-                    alignItems:
-                      "center",
-                    height: "100%",
+                    gap: "10px",
+                    flexWrap:
+                      "wrap",
                   }}
                 >
 
-                  <Music2
-                    size={64}
-                  />
+                  <Link
+                    to={`/tracks/${track.track_id}`}
+                  >
+                    View
+                  </Link>
+
+                  |
+
+                  <Link
+                    to={`/dashboard/tracks/${track.track_id}/edit`}
+                  >
+                    Edit
+                  </Link>
+
+                  |
+
+                  <button
+                    onClick={() =>
+                      deleteTrack(
+                        track.track_id
+                      )
+                    }
+                  >
+                    Delete
+                  </button>
 
                 </div>
-
-              )}
-
-            </div>
-
-            <div
-              className="track-info"
-            >
-
-              <p
-                style={{
-                  color: "#9f6cff",
-                  marginBottom:
-                    "5px",
-                  fontWeight:
-                    "bold",
-                }}
-              >
-
-                Track #
-                {track.track_number}
-
-              </p>
-
-              <h3>
-                {track.track_title}
-              </h3>
-
-              <span>
-
-                {track.plays_count}
-                {" "}plays
-
-              </span>
-
-              <div
-                style={{
-                  marginTop: "15px",
-                  display: "flex",
-                  gap: "10px",
-                  flexWrap:
-                    "wrap",
-                }}
-              >
-
-                <Link
-                  to={`/tracks/${track.track_id}`}
-                >
-                  View
-                </Link>
-
-                |
-
-                <Link
-                  to={`/dashboard/tracks/${track.track_id}/edit`}
-                >
-                  Edit
-                </Link>
-
-                |
-
-                <button
-                  onClick={() =>
-                    deleteTrack(
-                      track.track_id
-                    )
-                  }
-                >
-                  Delete
-                </button>
 
               </div>
 
             </div>
 
-          </div>
-
-        ))}
+          ))}
 
       </div>
 

@@ -1,16 +1,11 @@
 from django.urls import path
-from .views import (AddTrackToReleaseView, ArtistAnalyticsView, CreateReleaseView, CreateTrackView, ArtistTrackListView, GenreListView, 
+from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, ArtistTrackListView, GenreListView, 
                     MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
                     UpdateTrackView, DeleteTrackView, PublicTrackListView,
                     PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
                     CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
                     UpdateReleaseView)
 urlpatterns = [
-    path(
-        'tracks/create/',
-        CreateTrackView.as_view(),
-        name='create-track'
-    ),
     path(
         'tracks/',
         ArtistTrackListView.as_view(),
@@ -77,9 +72,9 @@ urlpatterns = [
         name='my-release-list'
     ),
     path(
-        'releases/<uuid:release_id>/add-track/',
-        AddTrackToReleaseView.as_view(),
-        name='add-track-to-release'
+        'releases/<uuid:release_id>/',
+        ArtistReleaseDetailView.as_view(),
+        name='artist-release-detail'
     ),
     path(
         'releases/<uuid:release_id>/tracks/',
@@ -135,5 +130,10 @@ urlpatterns = [
         'releases/<uuid:release_id>/update/',
         UpdateReleaseView.as_view(),
         name='update-release'
+    ),
+    path(
+        'releases/<uuid:release_id>/tracks/create/',
+        CreateTrackInReleaseView.as_view(),
+        name='create-track-in-release'
     ),
 ]

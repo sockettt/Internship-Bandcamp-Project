@@ -21,14 +21,6 @@ class TrackSerializer(serializers.ModelSerializer):
         source='artist.artist_id',
         read_only=True
     )
-    cover_artwork = serializers.ImageField(
-        required=False,
-        allow_null=True
-    )
-
-    track_type = serializers.CharField(
-        required=False
-    )
 
     class Meta:
         model = Track
@@ -41,8 +33,6 @@ class TrackSerializer(serializers.ModelSerializer):
             'artist_name',
             'artist_id',
             'release_id',
-            'track_type',
-            'cover_artwork',
             'display_artwork',
             'duration_seconds',
             'waveform_data',
@@ -58,7 +48,6 @@ class TrackSerializer(serializers.ModelSerializer):
             'artist_name',
             'artist_id',
             'release_id',
-            'display_artwork',
         ]
 
     def get_likes_count(self, obj):
@@ -100,19 +89,21 @@ class TrackSerializer(serializers.ModelSerializer):
         release_track = (
             ReleaseTrack.objects
             .filter(track=obj)
-            .select_related('release')
+            .select_related("release")
             .first()
         )
-        if release_track:
-            release = release_track.release
-            if release.cover_artwork:
-                return (
-                    release.cover_artwork.url
-                )
-        if obj.cover_artwork:
+
+        if (
+            release_track and
+            release_track.release.cover_artwork
+        ):
             return (
-                obj.cover_artwork.url
+                release_track
+                .release
+                .cover_artwork
+                .url
             )
+
         return None
 
     def validate_audio_file(self, value):
@@ -144,30 +135,6 @@ class TrackSerializer(serializers.ModelSerializer):
 
         return value
 
-    def create(self, validated_data):
-
-        audio_file = validated_data.get(
-            'audio_file'
-        )
-
-        duration = 0
-
-        if audio_file:
-
-            audio = MP3(audio_file)
-
-            duration = int(
-                audio.info.length
-            )
-
-        validated_data[
-            'duration_seconds'
-        ] = duration
-
-        return Track.objects.create(
-            **validated_data
-        )
-
 class UpdateTrackSerializer(serializers.ModelSerializer):
     class Meta:
         model = Track
@@ -176,8 +143,6 @@ class UpdateTrackSerializer(serializers.ModelSerializer):
             'description',
             'genre',
             'visibility_status',
-            'track_type',
-            'cover_artwork',
         ]
 
 class ReleaseSerializer(serializers.ModelSerializer):
@@ -191,6 +156,7 @@ class ReleaseSerializer(serializers.ModelSerializer):
         source='artist.artist_id',
         read_only=True
     )
+    track_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Release
@@ -206,7 +172,7 @@ class ReleaseSerializer(serializers.ModelSerializer):
             'visibility_status',
             'is_published',
             'published_at',
-            'total_tracks',
+            'track_count',
             'created_at',
             'updated_at'
         ]
@@ -217,10 +183,13 @@ class ReleaseSerializer(serializers.ModelSerializer):
             'artist_name',
             'is_published',
             'published_at',
-            'total_tracks',
+            'track_count',
             'created_at',
             'updated_at'
         ]
+
+    def get_track_count(self, obj):
+        return obj.release_tracks.count()
 
 class CommentSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
@@ -329,20 +298,16 @@ class PublicReleaseDetailSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    tracks = ReleaseTrackSerializer(
-        source='release_tracks',
-        many=True,
-        read_only=True
-    )
+    tracks = serializers.SerializerMethodField()
 
     genre_name = serializers.CharField(
         source="genre.name",
         read_only=True
     )
+    track_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Release
-
         fields = [
             'release_id',
             'artist_id',
@@ -354,10 +319,34 @@ class PublicReleaseDetailSerializer(serializers.ModelSerializer):
             'cover_artwork',
             'visibility_status',
             'published_at',
-            'total_tracks',
+            'track_count',
             'created_at',
             'tracks'
         ]
+
+    def get_tracks(
+        self,
+        obj
+    ):
+
+        release_tracks = (
+            obj.release_tracks
+            .filter(
+                track__visibility_status='public'
+            )
+            .order_by(
+                'track_number'
+            )
+        )
+
+        return ReleaseTrackSerializer(
+            release_tracks,
+            many=True,
+            context=self.context
+        ).data
+    
+    def get_track_count(self, obj):
+        return obj.release_tracks.count()
 
 class GenreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -367,3 +356,56 @@ class GenreSerializer(serializers.ModelSerializer):
             "name",
             "slug"
         ]
+
+class CreateReleaseTrackSerializer(
+    serializers.ModelSerializer
+):
+
+    track_number = serializers.IntegerField(
+        write_only=True
+    )
+
+    class Meta:
+        model = Track
+
+        fields = [
+            'title',
+            'description',
+            'genre',
+            'audio_file',
+            'track_number',
+        ]
+
+    def validate_audio_file(
+        self,
+        value
+    ):
+
+        allowed_extensions = [
+            'mp3',
+            'wav'
+        ]
+
+        extension = (
+            value.name
+            .split('.')[-1]
+            .lower()
+        )
+
+        if extension not in allowed_extensions:
+
+            raise serializers.ValidationError(
+                "Only MP3 and WAV files are allowed."
+            )
+
+        max_size = (
+            10 * 1024 * 1024
+        )
+
+        if value.size > max_size:
+
+            raise serializers.ValidationError(
+                "File size must be under 10MB."
+            )
+
+        return value

@@ -4,7 +4,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .serializers import (TrackSerializer, UpdateTrackSerializer, CommentSerializer,
-ReleaseSerializer, ReleaseTrackSerializer, PublicReleaseDetailSerializer,  GenreSerializer)
+ReleaseSerializer, ReleaseTrackSerializer, PublicReleaseDetailSerializer,  GenreSerializer, 
+CreateReleaseTrackSerializer)
 from .models import Track, Comment, Release, ReleaseTrack, Genre
 from accounts.permissions import IsArtist
 from accounts.models import ArtistProfile
@@ -19,30 +20,8 @@ from music.models import Track, ListeningSession
 import mimetypes
 from accounts.models import ArtistProfile
 from django.db.models.functions import Coalesce
-
-class CreateTrackView(APIView):
-    permission_classes = [IsAuthenticated, IsArtist]
-    parser_classes = [MultiPartParser, FormParser]
-    def post(self, request):
-        serializer = TrackSerializer(data=request.data)
-        if serializer.is_valid():
-            artist_profile = request.user.artist_profile
-            track = serializer.save(
-                artist=artist_profile
-            )
-            process_track_upload.delay(
-                str(track.track_id)
-            )
-            return Response({
-                'message': 'Track created successfully',
-                'track_id': str(track.track_id),
-                'title': track.title,
-                'duration_seconds': track.duration_seconds
-            }, status=status.HTTP_201_CREATED)
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
+from mutagen.mp3 import MP3
+from processing.tasks import process_track_upload
 
 class ArtistTrackListView(APIView):
     permission_classes = [IsAuthenticated, IsArtist]
@@ -376,50 +355,115 @@ class SearchTrackView(APIView):
         serializer = TrackSerializer(tracks, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-class AddTrackToReleaseView(APIView):
-    permission_classes = [IsAuthenticated]
+    
+class CreateTrackInReleaseView(
+    APIView
+):
 
-    def post(self, request, release_id):
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def post(
+        self,
+        request,
+        release_id
+    ):
 
         if request.user.role != 'artist':
+
             return Response(
-                {"error": "Only artists can add tracks"},
-                status=status.HTTP_403_FORBIDDEN
+                {
+                    "error":
+                    "Only artists can upload tracks"
+                },
+                status=403
             )
 
         try:
-            artist_profile = request.user.artist_profile
 
             release = Release.objects.get(
                 release_id=release_id,
-                artist=artist_profile
+                artist=request.user.artist_profile
             )
 
         except Release.DoesNotExist:
+
             return Response(
-                {"error": "Release not found"},
-                status=status.HTTP_404_NOT_FOUND
+                {
+                    "error":
+                    "Release not found"
+                },
+                status=404
             )
+        if (
+            release.release_type == "single"
+            and
+            release.release_tracks.count() >= 3
+        ):
 
-        track_id = request.data.get("track")
-        track_number = request.data.get("track_number")
-
-        try:
-            track = Track.objects.get(
-                track_id=track_id,
-                artist=artist_profile
-            )
-
-        except Track.DoesNotExist:
             return Response(
-                {"error": "Track not found"},
-                status=status.HTTP_404_NOT_FOUND
+                {
+                    "error":
+                    (
+                        "This Single already "
+                        "contains 3 tracks. "
+                        "No more tracks can "
+                        "be added."
+                    )
+                },
+                status=400
             )
 
-        release_track = ReleaseTrack.objects.create(
+        serializer = (
+            CreateReleaseTrackSerializer(
+                data=request.data
+            )
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        audio_file = (
+            serializer.validated_data[
+                'audio_file'
+            ]
+        )
+
+        audio = MP3(
+            audio_file
+        )
+
+        duration = int(
+            audio.info.length
+        )
+
+        track = Track.objects.create(
+            artist=request.user.artist_profile,
+            title=serializer.validated_data[
+                'title'
+            ],
+            description=serializer.validated_data.get(
+                'description'
+            ),
+            genre=serializer.validated_data.get(
+                'genre'
+            ),
+            audio_file=audio_file,
+            duration_seconds=duration,
+            visibility_status='private'
+        )
+        process_track_upload.delay(
+            str(track.track_id)
+        )
+
+        ReleaseTrack.objects.create(
             release=release,
             track=track,
-            track_number=track_number
+            track_number=serializer.validated_data[
+                'track_number'
+            ]
         )
 
         release.total_tracks = (
@@ -428,20 +472,16 @@ class AddTrackToReleaseView(APIView):
 
         release.save()
 
-        serializer = ReleaseTrackSerializer(
-            release_track
-        )
-
         return Response(
-            {
-                "message":
-                    "Track added successfully",
-
-                "release_track":
-                    serializer.data
-            },
-            status=status.HTTP_201_CREATED
-        )
+            TrackSerializer(
+                track,
+                context={
+                    "request":
+                    request
+                }
+            ).data,
+            status=201
+        )    
 
 class ReleaseTrackListView(APIView):
     def get(self, request, release_id):
@@ -521,10 +561,7 @@ class PublishReleaseView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        if (
-            release.release_tracks.count()
-            == 0
-        ):
+        if (release.release_tracks.count()== 0):
             return Response(
                 {
                     "error":
@@ -532,6 +569,133 @@ class PublishReleaseView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
+        
+        if not release.cover_artwork:
+            return Response(
+                {
+                    "error":
+                    "Cover artwork is required."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        track_count = (
+            release.release_tracks.count()
+        )
+        force_publish = (
+            request.data.get(
+                "force_publish",
+                False
+            )
+        )
+
+        if release.release_type == "single":
+
+            if track_count > 3:
+
+                return Response(
+                    {
+                        "error":
+                        (
+                            "Release has more than "
+                            "3 tracks. Please change "
+                            "release type to EP or Album."
+                        )
+                    },
+                    status=400
+                )
+
+        elif release.release_type == "ep":
+
+            if track_count < 4:
+
+                if not force_publish:
+
+                    return Response(
+                        {
+                            "warning":
+                            (
+                                "Warning: This EP "
+                                "has less than 4 tracks."
+                            ),
+                            "suggestion":
+                            (
+                                "Suggestion: Change "
+                                "release type to Single."
+                            ),
+                            "requires_confirmation":
+                            True
+                        },
+                        status=409
+                    )
+
+            elif track_count > 6:
+
+                if not force_publish:
+
+                    return Response(
+                        {
+                            "warning":
+                            (
+                                "Warning: This EP "
+                                "has more than 6 tracks."
+                            ),
+                            "suggestion":
+                            (
+                                "Suggestion: Change "
+                                "release type to Album."
+                            ),
+                            "requires_confirmation":
+                            True
+                        },
+                        status=409
+                    )
+
+        elif release.release_type == "album":
+
+            if track_count < 4:
+
+                if not force_publish:
+
+                    return Response(
+                        {
+                            "warning":
+                            (
+                                "Warning: This Album "
+                                "has less than 4 tracks."
+                            ),
+                            "suggestion":
+                            (
+                                "Suggestion: Change "
+                                "release type to Single."
+                            ),
+                            "requires_confirmation":
+                            True
+                        },
+                        status=409
+                    )
+
+            elif track_count < 7:
+
+                if not force_publish:
+
+                    return Response(
+                        {
+                            "warning":
+                            (
+                                "Warning: This Album "
+                                "has only 4-6 tracks."
+                            ),
+                            "suggestion":
+                            (
+                                "Suggestion: Change "
+                                "release type to EP."
+                            ),
+                            "requires_confirmation":
+                            True
+                        },
+                        status=409
+                    )
 
         release.is_published = True
 
@@ -542,6 +706,18 @@ class PublishReleaseView(APIView):
         release.visibility_status = (
             "public"
         )
+
+        for release_track in release.release_tracks.all():
+
+            release_track.track.visibility_status = (
+                "public"
+            )
+
+            release_track.track.save(
+                update_fields=[
+                    "visibility_status"
+                ]
+            )
 
         release.save()
 
@@ -727,22 +903,30 @@ class GenreListView(APIView):
         )
 
 class DeleteReleaseView(APIView):
+
     permission_classes = [
         IsAuthenticated
     ]
+
     def delete(
         self,
         request,
         release_id
     ):
+
         try:
-            artist = request.user.artist_profile
+
+            artist = (
+                request.user.artist_profile
+            )
 
             release = Release.objects.get(
-                    release_id=release_id,
-                    artist=artist
-                )
+                release_id=release_id,
+                artist=artist
+            )
+
         except Release.DoesNotExist:
+
             return Response(
                 {
                     "error":
@@ -751,7 +935,31 @@ class DeleteReleaseView(APIView):
                 status=
                 status.HTTP_404_NOT_FOUND
             )
+
+        # Delete all tracks in release
+
+        tracks = set()
+
+        for release_track in (
+            release.release_tracks.all()
+        ):
+            tracks.add(
+                release_track.track
+            )
+
+        for track in tracks:
+
+            if track.audio_file:
+                track.audio_file.delete(
+                    save=False
+                )
+
+            track.delete()
+
+        # Delete release
+
         release.delete()
+
         return Response(
             {
                 "message":
@@ -809,4 +1017,44 @@ class UpdateReleaseView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+    
+class ArtistReleaseDetailView(APIView):
 
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, release_id):
+
+        if request.user.role != 'artist':
+
+            return Response(
+                {
+                    "error":
+                    "Only artists can view releases"
+                },
+                status=403
+            )
+
+        try:
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=request.user.artist_profile
+            )
+
+        except Release.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Release not found"
+                },
+                status=404
+            )
+
+        serializer = ReleaseSerializer(
+            release
+        )
+
+        return Response(
+            serializer.data
+        )

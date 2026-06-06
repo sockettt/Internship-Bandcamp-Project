@@ -87,9 +87,6 @@ class Release(models.Model):
         blank=True,
         null=True
     )
-    total_tracks = models.PositiveIntegerField(
-        default=0
-    )
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -110,10 +107,6 @@ class Track(models.Model):
         ('processing', 'Processing'),
         ('completed', 'Completed'),
         ('failed', 'Failed'),
-    ]
-    TRACK_TYPE_CHOICES = [
-        ('single', 'Single'),
-        ('album_track', 'Album Track'),
     ]
     track_id = models.UUIDField(
         primary_key=True,
@@ -137,16 +130,6 @@ class Track(models.Model):
         upload_to='tracks/',
         null=True,
         blank=True
-    )
-    cover_artwork = models.ImageField(
-        upload_to='track_covers/',
-        blank=True,
-        null=True
-    )
-    track_type = models.CharField(
-        max_length=20,
-        choices=TRACK_TYPE_CHOICES,
-        default='single'
     )
     description = models.TextField(
         blank=True,

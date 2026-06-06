@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser
 import uuid
 class User(AbstractUser):
     ROLE_CHOICES = [
+        ('listener', 'Listener'),
         ('artist', 'Artist'),
         ('admin', 'Admin'),
     ]

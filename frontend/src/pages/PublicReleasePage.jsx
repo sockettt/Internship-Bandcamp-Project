@@ -33,6 +33,12 @@ function PublicReleasePage() {
   const [loading,
     setLoading] =
     useState(true);
+  
+  const releaseTypeLabels = {
+    album: "Album",
+    ep: "EP",
+    single: "Single",
+  };
 
   useEffect(() => {
 
@@ -174,12 +180,12 @@ function PublicReleasePage() {
           }}
         >
 
-          {release.total_tracks} Track
-          {release.total_tracks !== 1
+          {release.track_count} Track
+          {release.track_count !== 1
             ? "s"
             : ""}
           {" • "}
-          {release.release_type}
+          {releaseTypeLabels[release.release_type]}
 
         </p>
 

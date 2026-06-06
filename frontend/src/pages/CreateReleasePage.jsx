@@ -133,21 +133,21 @@ function CreateReleasePage() {
 
       }
 
-      await api.post(
-        "/music/releases/create/",
-        data,
-        {
-          headers: {
-            Authorization:
-              `Bearer ${token}`,
-            "Content-Type":
-              "multipart/form-data",
-          },
-        }
-      );
-
+      const response =
+        await api.post(
+          "/music/releases/create/",
+          data,
+          {
+            headers: {
+              Authorization:
+                `Bearer ${token}`,
+              "Content-Type":
+                "multipart/form-data",
+            },
+          }
+        );
       navigate(
-        "/dashboard"
+        `/dashboard/releases/${response.data.release.release_id}`
       );
 
     } catch (error) {

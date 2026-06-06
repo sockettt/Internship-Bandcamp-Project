@@ -7,7 +7,9 @@ import {
   Link,
 } from "react-router-dom";
 
-import { Music2 } from "lucide-react";
+import {
+  Music2,
+} from "lucide-react";
 
 import api from "../services/api";
 
@@ -16,10 +18,6 @@ function DashboardPage() {
   const [profile,
     setProfile] =
     useState(null);
-
-  const [tracks,
-    setTracks] =
-    useState([]);
 
   const [releases,
     setReleases] =
@@ -63,16 +61,6 @@ function DashboardPage() {
         profileResponse.data
       );
 
-      const tracksResponse =
-        await api.get(
-          "/music/tracks/",
-          { headers }
-        );
-
-      setTracks(
-        tracksResponse.data
-      );
-
       const releasesResponse =
         await api.get(
           "/music/releases/",
@@ -102,63 +90,152 @@ function DashboardPage() {
       setLoading(false);
 
     }
+
   }
 
-  async function deleteTrack(
-    trackId
+  const albums =
+    releases.filter(
+      release =>
+        release.release_type ===
+        "album"
+    );
+
+  const eps =
+    releases.filter(
+      release =>
+        release.release_type ===
+        "ep"
+    );
+
+  const singles =
+    releases.filter(
+      release =>
+        release.release_type ===
+        "single"
+    );
+
+  function renderReleaseGrid(
+    releaseList
   ) {
 
-    const confirmDelete =
-      window.confirm(
-        "Delete this track?"
-      );
+    return (
 
-    if (!confirmDelete) {
-      return;
-    }
+      <div
+        className="tracks-grid"
+      >
 
-    try {
+        {releaseList.map(
+          release => (
 
-      const token =
-        localStorage.getItem(
-          "accessToken"
-        );
+            <Link
+              key={release.release_id}
+              to={`/dashboard/releases/${release.release_id}`}
+              style={{
+                textDecoration:
+                  "none",
+                color:
+                  "inherit",
+              }}
+            >
 
-      await api.delete(
-        `/music/tracks/${trackId}/delete/`,
-        {
-          headers: {
-            Authorization:
-              `Bearer ${token}`,
-          },
-        }
-      );
+              <div
+                className="track-card"
+              >
 
-      setTracks(
-        prev =>
-          prev.filter(
-            track =>
-              track.track_id !==
-              trackId
+                {release.cover_artwork ? (
+
+                  <img
+                    src={
+                      `http://127.0.0.1:8000${release.cover_artwork}`
+                    }
+                    alt={release.title}
+                    style={{
+                      width:
+                        "100%",
+                      height:
+                        "300px",
+                      objectFit:
+                        "cover",
+                      borderRadius:
+                        "6px",
+                      marginBottom:
+                        "10px",
+                    }}
+                  />
+
+                ) : (
+
+                  <div
+                    style={{
+                      height:
+                        "300px",
+                      display:
+                        "flex",
+                      justifyContent:
+                        "center",
+                      alignItems:
+                        "center",
+                    }}
+                  >
+
+                    <Music2
+                      size={80}
+                    />
+
+                  </div>
+
+                )}
+
+                <h3
+                  style={{
+                    textAlign:
+                      "center",
+                  }}
+                >
+
+                  {release.title}
+
+                </h3>
+                <br></br>
+
+                <p
+                  style={{
+                    textAlign:
+                      "center",
+                    opacity:
+                      0.7,
+                  }}
+                >
+                  {release.track_count === 1 ? (
+                    "1 track"
+                  ) : (
+                    `${release.track_count} tracks`
+                  )}
+                </p>
+                <br></br>
+
+              </div>
+
+            </Link>
+
           )
-      );
+        )}
 
-    } catch (error) {
+      </div>
 
-      console.error(error);
+    );
 
-    }
   }
 
   if (loading) {
-    return <h2>Loading...</h2>;
-  }
 
-  const singles =
-    tracks.filter(
-      track =>
-        !track.release_id
+    return (
+      <h2>
+        Loading...
+      </h2>
     );
+
+  }
 
   return (
 
@@ -199,7 +276,9 @@ function DashboardPage() {
             }}
           >
 
-            <Music2 size={120} />
+            <Music2
+              size={120}
+            />
 
           </div>
 
@@ -216,17 +295,22 @@ function DashboardPage() {
         </h1>
 
       </div>
+
       <div
         style={{
           textAlign: "center",
           marginBottom: "30px",
         }}
       >
+
         <Link
           to="/dashboard/profile/edit"
         >
+
           Edit Profile
+
         </Link>
+
       </div>
 
       {/* STATS */}
@@ -306,14 +390,6 @@ function DashboardPage() {
       >
 
         <Link
-          to="/dashboard/upload"
-        >
-
-          + Upload Track
-
-        </Link>
-
-        <Link
           to="/dashboard/releases/create"
         >
 
@@ -322,8 +398,6 @@ function DashboardPage() {
         </Link>
 
       </div>
-
-      {/* RELEASES */}
 
       <h2>
         My Releases
@@ -336,190 +410,74 @@ function DashboardPage() {
         </p>
 
       )}
-      <br></br><br></br>
-      <h2>Albums</h2>
 
-      <div
-        className="tracks-grid"
-      >
+      <br />
+      <br />
 
-        {releases.map(release => (
+      {/* ALBUMS */}
 
-          <Link
-            key={release.release_id}
-            to={`/dashboard/releases/${release.release_id}`}
-            style={{
-              textDecoration: "none",
-              color: "inherit",
-            }}
-          >
+      <h2>
+        Albums
+      </h2>
 
-            <div
-              className="track-card"
-            >
+      {albums.length === 0 && (
 
-              {release.cover_artwork ? (
+        <p>
+          No albums yet.
+        </p>
 
-                <img
-                  src={
-                    `http://127.0.0.1:8000${release.cover_artwork}`
-                  }
-                  alt={release.title}
-                  style={{
-                    width: "100%",
-                    height: "300px",
-                    objectFit: "cover",
-                    borderRadius: "6px",
-                    marginBottom: "10px",
-                  }}
-                />
+      )}
 
-              ) : (
+      {renderReleaseGrid(
+        albums
+      )}
 
-                <div
-                  style={{
-                    height: "180px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
+      <br />
+      <br />
 
-                  No Cover
+      {/* EPS */}
 
-                </div>
+      <h2>
+        EPs
+      </h2>
 
-              )}
+      {eps.length === 0 && (
 
-              <h3
-                style={{
-                  textAlign: "center",
-                }}
-              >
+        <p>
+          No EPs yet.
+        </p>
 
-                {release.title}
+      )}
 
-              </h3>
-              <br></br>
+      {renderReleaseGrid(
+        eps
+      )}
 
-            </div>
-
-          </Link>
-
-        ))}
-
-      </div>
+      <br />
+      <br />
 
       {/* SINGLES */}
-  <h2
-    style={{
-      marginTop: "50px",
-    }}
-  >
-    Singles
-  </h2>
-  {singles.length === 0 && (
-      <p>
-        No singles yet.
-      </p>
-    )}
-    <div
-      className="tracks-grid"
-    >
-      {singles.map(track => (
-        <div
-          key={track.track_id}
-          className="track-card"
-        >
-          <div
-            className="track-art"
-          >
-            {track.display_artwork ? (
 
-              <img
-                src={
-                  `http://127.0.0.1:8000${track.display_artwork}`
-                }
-                alt={track.title}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
-              />
+      <h2>
+        Singles
+      </h2>
 
-            ) : (
+      {singles.length === 0 && (
 
-              <Music2 size={64} />
+        <p>
+          No singles yet.
+        </p>
 
-            )}
-          </div>
-            <div
-              className="track-info"
-            >
+      )}
 
-              <h3>
-                {track.title}
-              </h3>
-              <p>
-                {track.artist_name
-                  ? track.artist_name
-                      .split(" ")
-                      .map(
-                        word =>
-                          word.charAt(0).toUpperCase() +
-                          word.slice(1)
-                      )
-                      .join(" ")
-                  : "Unknown Artist"}
-              </p>
-              <span>
-                {track.plays_count} plays
-              </span>
-              <div
-                style={{
-                  marginTop: "15px",
-                  display: "flex",
-                  gap: "10px",
-                  flexWrap: "wrap",
-                }}
-              >
-
-                <Link
-                  to={`/tracks/${track.track_id}`}
-                >
-                  View
-                </Link>
-                |
-                <Link
-                  to={`/dashboard/tracks/${track.track_id}/edit`}
-                >
-                  Edit
-                </Link>
-                |
-                <button
-                  onClick={() =>
-                    deleteTrack(
-                      track.track_id
-                    )
-                  }
-                >
-                  Delete
-                </button>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        ))}
-
-      </div>
+      {renderReleaseGrid(
+        singles
+      )}
 
     </div>
 
   );
+
 }
 
 export default DashboardPage;

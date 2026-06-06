@@ -20,7 +20,7 @@ function RegisterPage() {
       username: "",
       email: "",
       password: "",
-      role: "artist",
+      role: "listener",
     });
 
   const handleChange =
@@ -123,12 +123,12 @@ function RegisterPage() {
           }
         >
 
-          <option value="artist">
-            Artist
+          <option value="listener">
+            Listener
           </option>
 
-          <option value="admin">
-            Admin
+          <option value="artist">
+            Artist
           </option>
 
         </select>

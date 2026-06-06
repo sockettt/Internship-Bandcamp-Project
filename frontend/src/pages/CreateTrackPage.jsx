@@ -1,4 +1,4 @@
-import { useState } from "react";
+/* import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import api from "../services/api";
@@ -157,8 +157,6 @@ function CreateTrackPage() {
         className="upload-form"
       >
 
-        {/* TITLE */}
-
         <div
           style={{
             marginBottom: "25px",
@@ -184,8 +182,6 @@ function CreateTrackPage() {
           />
 
         </div>
-
-        {/* DESCRIPTION */}
 
         <div
           style={{
@@ -216,7 +212,6 @@ function CreateTrackPage() {
 
         </div>
 
-        {/* GENRE */}
 
         <div
           style={{
@@ -243,7 +238,6 @@ function CreateTrackPage() {
 
         </div>
 
-        {/* TRACK TYPE */}
 
         <div
           style={{
@@ -279,7 +273,6 @@ function CreateTrackPage() {
 
         </div>
 
-        {/* COVER ARTWORK */}
 
         {
           formData.track_type ===
@@ -360,8 +353,6 @@ function CreateTrackPage() {
 
         }
 
-        {/* VISIBILITY */}
-
         <div
           style={{
             marginBottom: "25px",
@@ -400,7 +391,6 @@ function CreateTrackPage() {
 
         </div>
 
-        {/* AUDIO FILE */}
 
         <div
           style={{
@@ -460,4 +450,4 @@ function CreateTrackPage() {
 
 }
 
-export default CreateTrackPage;
+export default CreateTrackPage;*/
