@@ -16,10 +16,27 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'role'
         ]
     def create(self, validated_data):
-        password = validated_data.pop('password')
-        user = User(**validated_data)
-        user.set_password(password)
+        password = validated_data.pop(
+            'password'
+        )
+
+        user = User(
+            **validated_data
+        )
+
+        user.set_password(
+            password
+        )
+
         user.save()
+
+        if user.role == "artist":
+
+            ArtistProfile.objects.create(
+                user=user,
+                artist_name=user.username
+            )
+
         return user
 
 class UserLoginSerializer(serializers.Serializer):

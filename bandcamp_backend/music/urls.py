@@ -1,10 +1,10 @@
 from django.urls import path
 from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, ArtistTrackListView, GenreListView, 
-                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
+                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, SearchSuggestionsView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
                     UpdateTrackView, DeleteTrackView, PublicTrackListView,
                     PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
                     CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
-                    UpdateReleaseView)
+                    UpdateReleaseView, SearchDetailsView)
 urlpatterns = [
     path(
         'tracks/',
@@ -135,5 +135,13 @@ urlpatterns = [
         'releases/<uuid:release_id>/tracks/create/',
         CreateTrackInReleaseView.as_view(),
         name='create-track-in-release'
+    ),
+    path(
+        "search/suggestions/",
+        SearchSuggestionsView.as_view()
+    ),
+    path(
+        "search/details/",
+        SearchDetailsView.as_view()
     ),
 ]

@@ -51,6 +51,7 @@ function ReleaseDetailPage() {
           `/music/releases/${releaseId}/`
         );
 
+      console.log(response.data);
       setRelease(
         response.data
       );
@@ -291,21 +292,33 @@ function ReleaseDetailPage() {
           </h1>
 
           <p>
-            {release.total_tracks}
-            {" "}
-            tracks
+            {release.track_count === 0
+              ? "No Tracks"
+              : release.track_count === 1
+              ? "1 Track"
+              : `${release.track_count} Tracks`}
           </p>
+          <br></br>
+          <div>
+            <p>
+              Publication:
+              {" "}
+              {release.is_published
+                ? "Published"
+                : "Draft"}
+            </p>
+            <br></br>
+            <p>
+              Visibility:
+              {" "}
+              {release.visibility_status
+                ?.charAt(0)
+                .toUpperCase() +
+                release.visibility_status
+                ?.slice(1)}
+            </p>
 
-          <p>
-
-            Status:
-            {" "}
-
-            {release.is_published
-              ? "Published"
-              : "Draft"}
-
-          </p>
+          </div>
 
         </div>
 

@@ -341,21 +341,76 @@ class TrackCommentListView(APIView):
 class SearchTrackView(APIView):
     permission_classes = [AllowAny]
     def get(self, request):
-        query = request.GET.get('q')
+        query = request.GET.get("q")
         if not query:
             return Response(
-                {"error": "Search query is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                {
+                    "error":
+                    "Search query is required"
+                },
+                status=400
             )
+        artists = ArtistProfile.objects.filter(
+            artist_name__icontains=query
+        )[:5]
+        releases = Release.objects.filter(
+            title__icontains=query,
+            visibility_status="public",
+            is_published=True
+        )[:5]
         tracks = Track.objects.filter(
             Q(title__icontains=query) |
             Q(description__icontains=query),
-            visibility_status='public'
-        )
-        serializer = TrackSerializer(tracks, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+            visibility_status="public"
+        )[:5]
+        return Response({
+            "artists": [
+                {
+                    "artist_id":
+                    artist.artist_id,
+                    "artist_name":
+                    artist.artist_name,
+                    "profile_image":
+                    (
+                        artist.profile_image.url
+                        if artist.profile_image
+                        else None
+                    )
+                }
+                for artist in artists
+            ],
+            "releases": [
+                {
+                    "release_id":
+                    release.release_id,
+                    "title":
+                    release.title,
+                    "artist_name":
+                    release.artist.artist_name,
+                    "cover_artwork":
+                    (
+                        release.cover_artwork.url
+                        if release.cover_artwork
+                        else None
+                    )
+                }
+                for release in releases
+            ],
+            "tracks": [
+                {
+                    "track_id":
+                    track.track_id,
+                    "title":
+                    track.title,
+                    "artist_name":
+                    track.artist.artist_name,
+                    "plays_count":
+                    track.plays_count
+                }
+                for track in tracks
+            ]
+        })
 
-    
 class CreateTrackInReleaseView(
     APIView
 ):
@@ -883,6 +938,11 @@ class TopArtistsAPIView(APIView):
             data.append({
                 'artist_id': str(artist.artist_id),
                 'artist_name': artist.artist_name,
+                "profile_image": (
+                    artist.profile_image.url
+                    if artist.profile_image
+                    else None
+                ),
                 'total_plays': artist.total_plays or 0,
                 'total_tracks': artist.total_tracks
             })
@@ -1058,3 +1118,312 @@ class ArtistReleaseDetailView(APIView):
         return Response(
             serializer.data
         )
+
+class SearchSuggestionsView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request):
+        query = request.GET.get("q")
+        if not query:
+            return Response([])
+        suggestions = []
+        artist = (
+            ArtistProfile.objects
+            .filter(
+                artist_name__icontains=query
+            )
+            .first()
+        )
+        if artist:
+            suggestions.append({
+                "type": "artist",
+                "id": artist.artist_id,
+                "title": artist.artist_name,
+                "subtitle": "Artist"
+            })
+            top_tracks = (
+                Track.objects
+                .filter(
+                    artist=artist,
+                    visibility_status="public"
+                )
+                .order_by("-plays_count")
+                [:4]
+            )
+            for track in top_tracks:
+                suggestions.append({
+                    "type": "track",
+                    "id": track.track_id,
+                    "title": track.title,
+                    "subtitle":
+                    artist.artist_name
+                })
+            return Response(
+                suggestions[:5]
+            )
+        release = (
+            Release.objects
+            .filter(
+                title__icontains=query,
+                visibility_status="public"
+            )
+            .first()
+        )
+        if release:
+            suggestions.append({
+                "type": "release",
+                "id": release.release_id,
+                "title": release.title,
+                "subtitle":
+                release.artist.artist_name
+            })
+            release_tracks = (
+                ReleaseTrack.objects
+                .filter(
+                    release=release
+                )
+                .select_related("track")
+                [:4]
+            )
+            for rt in release_tracks:
+                suggestions.append({
+                    "type": "track",
+                    "id": rt.track.track_id,
+                    "title":
+                    rt.track.title,
+                    "subtitle":
+                    release.title
+                })
+            return Response(
+                suggestions[:5]
+            )
+        track = (
+            Track.objects
+            .filter(
+                title__icontains=query,
+                visibility_status="public"
+            )
+            .first()
+        )
+        if track:
+            suggestions.append({
+                "type": "track",
+                "id": track.track_id,
+                "title": track.title,
+                "subtitle":
+                track.artist.artist_name
+            })
+            release_track = (
+                ReleaseTrack.objects
+                .filter(track=track)
+                .first()
+            )
+            if release_track:
+                siblings = (
+                    ReleaseTrack.objects
+                    .filter(
+                        release=
+                        release_track.release
+                    )
+                    .exclude(
+                        track=track
+                    )
+                    [:4]
+                )
+                for sibling in siblings:
+                    suggestions.append({
+                        "type": "track",
+                        "id":
+                        sibling.track.track_id,
+                        "title":
+                        sibling.track.title,
+                        "subtitle":
+                        release_track.release.title
+                    })
+            return Response(
+                suggestions[:5]
+            )
+        return Response([])
+    
+class SearchDetailsView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+
+        query = request.GET.get("q")
+
+        if not query:
+
+            return Response(
+                {"error": "Search query required"},
+                status=400
+            )
+
+        # ARTIST MATCH
+        artist = ArtistProfile.objects.filter(
+            artist_name__icontains=query
+        ).first()
+
+        if artist:
+
+            releases = Release.objects.filter(
+                artist=artist,
+                is_published=True,
+                visibility_status="public"
+            )
+
+            tracks = Track.objects.filter(
+                artist=artist,
+                visibility_status="public"
+            )
+
+            return Response({
+
+                "best_match_type": "artist",
+
+                "artist": {
+                    "artist_id": artist.artist_id,
+                    "artist_name": artist.artist_name,
+                    "profile_image": (
+                        artist.profile_image.url
+                        if artist.profile_image
+                        else None
+                    )
+                },
+
+                "releases": [
+                    {
+                        "release_id": release.release_id,
+                        "title": release.title,
+                        "cover_artwork":
+                            release.cover_artwork.url
+                            if release.cover_artwork
+                            else None
+                    }
+                    for release in releases
+                ],
+
+                "tracks": [
+                    {
+                        "track_id": track.track_id,
+                        "title": track.title
+                    }
+                    for track in tracks
+                ]
+
+            })
+        release = Release.objects.filter(
+            title__icontains=query,
+            is_published=True,
+            visibility_status="public"
+        ).first()
+
+        if release:
+
+            artist = release.artist
+
+            release_tracks = ReleaseTrack.objects.filter(
+                release=release
+            )
+
+            return Response({
+
+                "best_match_type": "release",
+
+                "release": {
+                    "release_id": release.release_id,
+                    "title": release.title,
+                    "cover_artwork":
+                        release.cover_artwork.url
+                        if release.cover_artwork
+                        else None
+                },
+
+                "artist": {
+                    "artist_id": artist.artist_id,
+                    "artist_name": artist.artist_name,
+                    "profile_image": (
+                        artist.profile_image.url
+                        if artist.profile_image
+                        else None
+                    )
+                },
+
+                "tracks": [
+                    {
+                        "track_id":
+                            rt.track.track_id,
+                        "title":
+                            rt.track.title
+                    }
+                    for rt in release_tracks
+                ]
+
+            })
+        track = Track.objects.filter(
+            title__icontains=query,
+            visibility_status="public"
+        ).first()
+
+        if track:
+
+            release_track = ReleaseTrack.objects.filter(
+                track=track
+            ).first()
+
+            release = (
+                release_track.release
+                if release_track
+                else None
+            )
+
+            related_tracks = []
+
+            if release:
+
+                related_tracks = ReleaseTrack.objects.filter(
+                    release=release
+                )
+
+            return Response({
+
+                "best_match_type": "track",
+
+                "track": {
+                    "track_id": track.track_id,
+                    "title": track.title
+                },
+
+                "release": {
+                    "release_id": release.release_id,
+                    "title": release.title
+                } if release else None,
+
+                "artist": {
+                    "artist_id":
+                        track.artist.artist_id,
+
+                    "artist_name":
+                        track.artist.artist_name,
+
+                    "profile_image": (
+                        track.artist.profile_image.url
+                        if track.artist.profile_image
+                        else None
+                    )
+                },
+
+                "related_tracks": [
+                    {
+                        "track_id":
+                            rt.track.track_id,
+                        "title":
+                            rt.track.title
+                    }
+                    for rt in related_tracks
+                ]
+
+            })
+        return Response({
+            "best_match_type": "none"
+        })

@@ -620,3 +620,29 @@ button {
   padding: 0 12px 12px;
   color: #aaa;
 }
+.search-form {
+  position: relative;
+}
+
+.search-suggestions {
+  position: absolute;
+  top: 55px;
+  left: 0;
+  width: 100%;
+  background: #181818;
+  border: 1px solid #333;
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 999;
+}
+
+.suggestion-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.suggestion-item:hover {
+  background: #2a2a2a;
+}
+

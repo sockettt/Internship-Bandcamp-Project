@@ -128,6 +128,7 @@ class MyArtistProfileView(APIView):
 class UpdateArtistProfileView(APIView):
     permission_classes = [IsAuthenticated]
     def patch(self, request):
+        print("UPDATE VIEW HIT")
         try:
             profile = request.user.artist_profile
         except ArtistProfile.DoesNotExist:
@@ -182,17 +183,3 @@ class PublicArtistProfileView(APIView):
             serializer.data
         )
     
-class ArtistProfileUpdateView(
-    generics.UpdateAPIView
-):
-    serializer_class = (
-        ArtistProfileUpdateSerializer
-    )
-    permission_classes = [
-        IsAuthenticated
-    ]
-    def get_object(self):
-        return (
-            self.request.user
-            .artist_profile
-        )

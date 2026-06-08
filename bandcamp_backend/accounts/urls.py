@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import (ArtistOnlyView, ArtistProfileUpdateView, ProtectedView, UserRegistrationView, UserLoginView,
+from .views import (ArtistOnlyView, ProtectedView, UserRegistrationView, UserLoginView,
 CreateArtistProfileView, MyArtistProfileView, UpdateArtistProfileView, PublicArtistProfileView)
 from rest_framework_simplejwt.views import TokenObtainPairView,TokenRefreshView
 urlpatterns = [
@@ -49,10 +49,5 @@ urlpatterns = [
         'artists/<uuid:artist_id>/',
         PublicArtistProfileView.as_view(),
         name='public-artist-profile'
-    ),
-    path(
-        "artist-profile/update/",
-        ArtistProfileUpdateView.as_view(),
-        name="artist-profile-update"
     ),
 ]
