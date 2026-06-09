@@ -51,14 +51,19 @@ function ReleaseDetailPage() {
           `/music/releases/${releaseId}/`
         );
 
-      console.log(response.data);
+      console.log(
+        response.data
+      );
+
       setRelease(
         response.data
       );
 
     } catch (error) {
 
-      console.error(error);
+      console.error(
+        error
+      );
 
     }
 
@@ -79,7 +84,9 @@ function ReleaseDetailPage() {
 
     } catch (error) {
 
-      console.error(error);
+      console.error(
+        error
+      );
 
     } finally {
 
@@ -109,10 +116,13 @@ function ReleaseDetailPage() {
       );
 
       fetchTracks();
+      fetchRelease();
 
     } catch (error) {
 
-      console.error(error);
+      console.error(
+        error
+      );
 
     }
 
@@ -141,7 +151,9 @@ function ReleaseDetailPage() {
 
     } catch (error) {
 
-      console.error(error);
+      console.error(
+        error
+      );
 
       alert(
         "Failed to delete release"
@@ -169,6 +181,7 @@ function ReleaseDetailPage() {
         "Release published successfully!"
       );
 
+      fetchRelease();
       fetchTracks();
 
     } catch (error) {
@@ -194,18 +207,61 @@ function ReleaseDetailPage() {
         }
 
         return;
+
       }
 
       alert(
         data?.error ||
         "Failed to publish release"
       );
+
     }
+
   }
 
   async function publishRelease() {
 
-    await tryPublish(false);
+    await tryPublish(
+      false
+    );
+
+  }
+
+  async function unpublishRelease() {
+
+    const confirmed =
+      window.confirm(
+        "Unpublish this release?"
+      );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+
+      await api.delete(
+        `/music/releases/${releaseId}/publish/`
+      );
+
+      alert(
+        "Release unpublished successfully!"
+      );
+
+      fetchRelease();
+      fetchTracks();
+
+    } catch (error) {
+
+      console.error(
+        error
+      );
+
+      alert(
+        "Failed to unpublish release"
+      );
+
+    }
 
   }
 
@@ -225,8 +281,6 @@ function ReleaseDetailPage() {
   return (
 
     <div className="release-detail-page">
-
-      {/* RELEASE HEADER */}
 
       <div
         style={{
@@ -292,30 +346,43 @@ function ReleaseDetailPage() {
           </h1>
 
           <p>
+
             {release.track_count === 0
               ? "No Tracks"
               : release.track_count === 1
               ? "1 Track"
               : `${release.track_count} Tracks`}
+
           </p>
-          <br></br>
+
+          <br />
+
           <div>
+
             <p>
+
               Publication:
               {" "}
+
               {release.is_published
                 ? "Published"
                 : "Draft"}
+
             </p>
-            <br></br>
+
+            <br />
+
             <p>
+
               Visibility:
               {" "}
+
               {release.visibility_status
                 ?.charAt(0)
                 .toUpperCase() +
                 release.visibility_status
-                ?.slice(1)}
+                  ?.slice(1)}
+
             </p>
 
           </div>
@@ -323,8 +390,6 @@ function ReleaseDetailPage() {
         </div>
 
       </div>
-
-      {/* ACTIONS */}
 
       <div
         style={{
@@ -338,37 +403,65 @@ function ReleaseDetailPage() {
         <Link
           to={`/dashboard/releases/${releaseId}/edit`}
         >
+
           Edit Release
+
         </Link>
 
         <Link
           to={`/dashboard/releases/${releaseId}/tracks/create`}
         >
+
           Add Track
+
         </Link>
 
-        <button
-          onClick={publishRelease}
-        >
-          Publish Release
-        </button>
+        {release.is_published ? (
+
+          <button
+            onClick={
+              unpublishRelease
+            }
+          >
+
+            Unpublish Release
+
+          </button>
+
+        ) : (
+
+          <button
+            onClick={
+              publishRelease
+            }
+          >
+
+            Publish Release
+
+          </button>
+
+        )}
 
         <button
-          onClick={deleteRelease}
+          onClick={
+            deleteRelease
+          }
         >
+
           Delete Release
+
         </button>
 
       </div>
-
-      {/* TRACKS */}
 
       <h2
         style={{
           marginBottom: "25px",
         }}
       >
+
         Tracks
+
       </h2>
 
       {tracks.length === 0 && (
@@ -485,7 +578,9 @@ function ReleaseDetailPage() {
                   <Link
                     to={`/tracks/${track.track_id}`}
                   >
+
                     View
+
                   </Link>
 
                   |
@@ -493,7 +588,9 @@ function ReleaseDetailPage() {
                   <Link
                     to={`/dashboard/tracks/${track.track_id}/edit`}
                   >
+
                     Edit
+
                   </Link>
 
                   |
@@ -505,7 +602,9 @@ function ReleaseDetailPage() {
                       )
                     }
                   >
+
                     Delete
+
                   </button>
 
                 </div>

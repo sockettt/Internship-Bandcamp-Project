@@ -8,6 +8,11 @@ import {
   useParams,
 } from "react-router-dom";
 
+import {
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
+
 import api from "../services/api";
 
 function EditReleasePage() {
@@ -20,6 +25,10 @@ function EditReleasePage() {
 
   const [genres,
     setGenres] =
+    useState([]);
+
+  const [tracks,
+    setTracks] =
     useState([]);
 
   const [coverArtwork,
@@ -42,6 +51,7 @@ function EditReleasePage() {
 
     fetchRelease();
     fetchGenres();
+    fetchTracks();
 
   }, []);
 
@@ -105,6 +115,59 @@ function EditReleasePage() {
       console.error(error);
 
     }
+  }
+  async function fetchTracks() {
+
+    try {
+
+      const response =
+        await api.get(
+          `/music/releases/${releaseId}/tracks/`
+        );
+
+      setTracks(
+        response.data.sort(
+          (a, b) =>
+            a.track_number -
+            b.track_number
+        )
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+    }
+
+  }
+  async function reorderTrack(
+    releaseTrackId,
+    direction
+  ) {
+
+    try {
+
+      await api.post(
+        `/music/releases/${releaseId}/reorder/`,
+        {
+          release_track_id:
+            releaseTrackId,
+          direction,
+        }
+      );
+
+      fetchTracks();
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to reorder tracks."
+      );
+
+    }
+
   }
 
   function handleChange(e) {
@@ -190,14 +253,15 @@ function EditReleasePage() {
 
     <div className="dashboard-page">
 
-      <h1>
+      <h1><u>
         Edit Release
-      </h1>
+      </u></h1>
+      <br></br>
 
       <form
         onSubmit={handleSubmit}
       >
-
+        Name:
         <input
           type="text"
           name="title"
@@ -207,7 +271,8 @@ function EditReleasePage() {
           }
           placeholder="Title"
         />
-
+        <br></br><br></br>
+        Description:
         <textarea
           name="description"
           value={
@@ -218,7 +283,8 @@ function EditReleasePage() {
           }
           placeholder="Description"
         />
-
+        <br></br><br></br>
+        Genre:
         <select
           name="genre"
           value={
@@ -228,7 +294,6 @@ function EditReleasePage() {
             handleChange
           }
         >
-
           <option value="">
             Select Genre
           </option>
@@ -251,7 +316,8 @@ function EditReleasePage() {
           )}
 
         </select>
-
+        <br></br><br></br>
+        Release Type:
         <select
           name="release_type"
           value={
@@ -275,7 +341,8 @@ function EditReleasePage() {
           </option>
 
         </select>
-
+        <br></br><br></br>
+        Visibility Status:
         <select
           name="visibility_status"
           value={
@@ -303,13 +370,12 @@ function EditReleasePage() {
           </option>
 
         </select>
-
+        <br></br>
         <div
           style={{
             marginTop: "10px",
           }}
         >
-
           <label>
             Change Cover Artwork:
           </label>
@@ -327,7 +393,127 @@ function EditReleasePage() {
           />
 
         </div>
+        <hr
+          style={{
+            marginTop: "30px",
+            marginBottom: "30px",
+          }}
+        />
 
+        <h2>
+          Reorder Tracks
+        </h2>
+
+        <br />
+
+        {tracks.length === 0 ? (
+
+          <p>
+            No tracks in this release.
+          </p>
+
+        ) : (
+
+          tracks.map(
+            (
+              track,
+              index
+            ) => (
+
+              <div
+                key={
+                  track.release_track_id
+                }
+                style={{
+                  display: "flex",
+                  justifyContent:
+                    "space-between",
+                  alignItems:
+                    "center",
+                  marginBottom:
+                    "15px",
+                  padding:
+                    "10px 15px",
+                  border:
+                    "1px solid #333",
+                  borderRadius:
+                    "8px",
+                }}
+              >
+
+                <div>
+
+                  <strong>
+
+                    Track #
+                    {
+                      track.track_number
+                    }
+
+                  </strong>
+
+                  {" - "}
+
+                  {
+                    track.track_title
+                  }
+
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "10px",
+                  }}
+                >
+
+                  <button
+                    type="button"
+                    disabled={
+                      index === 0
+                    }
+                    onClick={() =>
+                      reorderTrack(
+                        track.release_track_id,
+                        "up"
+                      )
+                    }
+                  >
+
+                    <ArrowUp
+                      size={18}
+                    />
+
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      index ===
+                      tracks.length - 1
+                    }
+                    onClick={() =>
+                      reorderTrack(
+                        track.release_track_id,
+                        "down"
+                      )
+                    }
+                  >
+
+                    <ArrowDown
+                      size={18}
+                    />
+
+                  </button>
+
+                </div>
+
+              </div>
+
+            )
+          )
+
+        )}
         <button
           type="submit"
           style={{

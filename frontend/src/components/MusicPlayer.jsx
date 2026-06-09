@@ -5,11 +5,21 @@ import {
 
 import {
   Link,
+  useNavigate,
 } from "react-router-dom";
 
-import { usePlayer } from "../context/PlayerContext";
+import {
+  useEffect,
+} from "react";
+
+import {
+  usePlayer,
+} from "../context/PlayerContext";
 
 function MusicPlayer() {
+
+  const navigate =
+    useNavigate();
 
   const {
     currentTrack,
@@ -21,11 +31,80 @@ function MusicPlayer() {
     seekTo,
   } = usePlayer();
 
-  if (!currentTrack) return null;
+  useEffect(() => {
 
-  const formatTime = (time) => {
+    function handleKeyDown(
+      event
+    ) {
 
-    if (!time) return "0:00";
+      if (
+        event.code !== "Space"
+      ) {
+        return;
+      }
+
+      const active =
+        document.activeElement;
+
+      const isTyping =
+
+        active?.tagName ===
+          "INPUT" ||
+
+        active?.tagName ===
+          "TEXTAREA" ||
+
+        active?.isContentEditable;
+
+      if (isTyping) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (isPlaying) {
+
+        pauseTrack();
+
+      } else {
+
+        resumeTrack();
+
+      }
+
+    }
+
+    window.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
+
+    return () => {
+
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+
+    };
+
+  }, [
+    isPlaying,
+    pauseTrack,
+    resumeTrack,
+  ]);
+
+  if (!currentTrack) {
+    return null;
+  }
+
+  const formatTime = (
+    time
+  ) => {
+
+    if (!time) {
+      return "0:00";
+    }
 
     const minutes =
       Math.floor(time / 60);
@@ -36,6 +115,7 @@ function MusicPlayer() {
         .padStart(2, "0");
 
     return `${minutes}:${seconds}`;
+
   };
 
   const titleLink =
@@ -48,14 +128,38 @@ function MusicPlayer() {
 
   return (
 
-    <div className="music-player">
+    <div
+      className="music-player"
+      style={{
+        cursor: "pointer",
+      }}
+      onClick={() => {
 
-      <div className="player-track-info">
+        if (
+          currentTrack?.track_id
+        ) {
+
+          navigate(
+            `/tracks/${currentTrack.track_id}`
+          );
+
+        }
+
+      }}
+    >
+
+      <div
+        className="player-track-info"
+      >
 
         <Link
           to={titleLink}
+          onClick={(e) =>
+            e.stopPropagation()
+          }
           style={{
-            textDecoration: "none",
+            textDecoration:
+              "none",
             color: "white",
           }}
         >
@@ -66,18 +170,25 @@ function MusicPlayer() {
               cursor: "pointer",
             }}
           >
+
             {currentTrack.title}
+
           </h3>
 
         </Link>
-        <br></br>
+
+        <br />
 
         {currentTrack.artist_id ? (
 
           <Link
             to={`/artists/${currentTrack.artist_id}`}
+            onClick={(e) =>
+              e.stopPropagation()
+            }
             style={{
-              textDecoration: "none",
+              textDecoration:
+                "none",
               color: "#b3b3b3",
             }}
           >
@@ -125,11 +236,18 @@ function MusicPlayer() {
 
       </div>
 
-      <div className="player-center">
+      <div
+        className="player-center"
+        onClick={(e) =>
+          e.stopPropagation()
+        }
+      >
 
         <button
           className="player-button"
-          onClick={() => {
+          onClick={(e) => {
+
+            e.stopPropagation();
 
             if (isPlaying) {
 
@@ -145,16 +263,25 @@ function MusicPlayer() {
         >
 
           {isPlaying
+
             ? <Pause size={24} />
+
             : <Play size={24} />
+
           }
 
         </button>
 
-        <div className="progress-container">
+        <div
+          className="progress-container"
+        >
 
           <span>
-            {formatTime(currentTime)}
+
+            {formatTime(
+              currentTime
+            )}
+
           </span>
 
           <input
@@ -162,6 +289,9 @@ function MusicPlayer() {
             min="0"
             max={duration || 0}
             value={currentTime}
+            onClick={(e) =>
+              e.stopPropagation()
+            }
             onChange={(e) =>
               seekTo(
                 Number(
@@ -173,7 +303,11 @@ function MusicPlayer() {
           />
 
           <span>
-            {formatTime(duration)}
+
+            {formatTime(
+              duration
+            )}
+
           </span>
 
         </div>
@@ -181,7 +315,9 @@ function MusicPlayer() {
       </div>
 
     </div>
+
   );
+
 }
 
 export default MusicPlayer;

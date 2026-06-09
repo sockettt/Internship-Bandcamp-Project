@@ -33,6 +33,7 @@ export function AuthProvider({
         username,
         role,
       });
+
     }
 
   }, []);
@@ -60,11 +61,15 @@ export function AuthProvider({
     );
 
     setUser({
+
       username:
         data.username,
+
       role:
         data.role,
+
     });
+
   };
 
   const logout = () => {
@@ -72,22 +77,31 @@ export function AuthProvider({
     localStorage.clear();
 
     setUser(null);
+
   };
 
   return (
 
     <AuthContext.Provider
       value={{
+
         user,
+
+        setUser,
+
         login,
+
         logout,
+
       }}
     >
 
       {children}
 
     </AuthContext.Provider>
+
   );
+
 }
 
 export function useAuth() {
@@ -95,4 +109,5 @@ export function useAuth() {
   return useContext(
     AuthContext
   );
+
 }

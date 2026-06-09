@@ -118,6 +118,31 @@ function LoginPage() {
           </p>
         )}
 
+        <div
+          style={{
+            textAlign: "right",
+            marginBottom: "15px",
+          }}
+        >
+
+          <span
+            onClick={() =>
+              navigate(
+                "/forgot-password"
+              )
+            }
+            style={{
+              cursor: "pointer",
+              color: "#9f6cff",
+            }}
+          >
+
+            Forgot Password?
+
+          </span>
+
+        </div>
+
         <button
           type="submit"
         >

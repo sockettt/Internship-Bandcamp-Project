@@ -106,7 +106,7 @@ function Navbar() {
 
     }
 
-    if (
+    else if (
       suggestion.type === "track"
     ) {
 
@@ -116,12 +116,22 @@ function Navbar() {
 
     }
 
-    if (
+    else if (
       suggestion.type === "release"
     ) {
 
       navigate(
         `/releases/${suggestion.id}`
+      );
+
+    }
+
+    else if (
+      suggestion.type === "genre"
+    ) {
+
+      navigate(
+        `/genres/${suggestion.id}`
       );
 
     }
@@ -207,6 +217,8 @@ function Navbar() {
                           ? "👤"
                           : suggestion.type === "release"
                           ? "💿"
+                          : suggestion.type === "genre"
+                          ? "🎤"
                           : "🎵"}
 
                       </div>
@@ -298,11 +310,17 @@ function Navbar() {
 
           <>
 
-            <span>
+            <Link
+              to="/account"
+              style={{
+                color: "white",
+                textDecoration: "none",
+              }}
+            >
 
               {user.username}
 
-            </span>
+            </Link>
 
             <button
               className="logout-btn"

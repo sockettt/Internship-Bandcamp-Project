@@ -30,6 +30,16 @@ import EditArtistProfilePage from "./pages/EditArtistProfilePage";
 
 import CreateReleaseTrackPage from "./pages/CreateReleaseTrackPage";
 
+import GenrePage from "./pages/GenrePage";
+
+import AccountPage from "./pages/AccountPage";
+
+import PasswordResetPage from "./pages/PasswordResetPage";
+
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+
+import ForgotPasswordResetPage from "./pages/ForgotPasswordResetPage";
+
 function App() {
 
   return (
@@ -105,6 +115,31 @@ function App() {
         <Route
           path="dashboard/releases/:releaseId/tracks/create"
           element={<CreateReleaseTrackPage />}
+        />
+
+        <Route
+          path="/genres/:genreName"
+          element={<GenrePage />}
+        />
+
+        <Route
+          path="/account"
+          element={<AccountPage />}
+        />
+
+        <Route
+          path="/account/password"
+          element={<PasswordResetPage />}
+        />
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPasswordPage />}
+        />
+
+        <Route
+          path="/forgot-password/reset"
+          element={<ForgotPasswordResetPage />}
         />
 
       </Route>

@@ -22,6 +22,7 @@ from accounts.models import ArtistProfile
 from django.db.models.functions import Coalesce
 from mutagen.mp3 import MP3
 from processing.tasks import process_track_upload
+from django.db import transaction
 
 class ArtistTrackListView(APIView):
     permission_classes = [IsAuthenticated, IsArtist]
@@ -591,6 +592,7 @@ class PublicReleaseDetailView(APIView):
         return Response(serializer.data)
 
 class PublishReleaseView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request, release_id):
@@ -611,21 +613,23 @@ class PublishReleaseView(APIView):
             return Response(
                 {
                     "error":
-                        "Release not found"
+                    "Release not found"
                 },
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        if (release.release_tracks.count()== 0):
+        if release.release_tracks.count() == 0:
+
             return Response(
                 {
                     "error":
-                        "Cannot publish an empty release"
+                    "Cannot publish an empty release"
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         if not release.cover_artwork:
+
             return Response(
                 {
                     "error":
@@ -633,10 +637,11 @@ class PublishReleaseView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         track_count = (
             release.release_tracks.count()
         )
+
         force_publish = (
             request.data.get(
                 "force_publish",
@@ -779,7 +784,58 @@ class PublishReleaseView(APIView):
         return Response(
             {
                 "message":
-                    "Release published successfully"
+                "Release published successfully"
+            },
+            status=status.HTTP_200_OK
+        )
+
+    def delete(self, request, release_id):
+
+        try:
+
+            artist_profile = (
+                request.user.artist_profile
+            )
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=artist_profile
+            )
+
+        except Release.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Release not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        release.is_published = False
+
+        release.visibility_status = (
+            "private"
+        )
+
+        for release_track in release.release_tracks.all():
+
+            release_track.track.visibility_status = (
+                "private"
+            )
+
+            release_track.track.save(
+                update_fields=[
+                    "visibility_status"
+                ]
+            )
+
+        release.save()
+
+        return Response(
+            {
+                "message":
+                "Release unpublished successfully"
             },
             status=status.HTTP_200_OK
         )
@@ -1077,6 +1133,127 @@ class UpdateReleaseView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+
+class ReorderReleaseTrackView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, release_id):
+
+        direction = request.data.get(
+            "direction"
+        )
+
+        release_track_id = request.data.get(
+            "release_track_id"
+        )
+
+        try:
+
+            release = Release.objects.get(
+                release_id=release_id,
+                artist=request.user.artist_profile
+            )
+
+            current_track = (
+                ReleaseTrack.objects.get(
+                    release_track_id=release_track_id,
+                    release=release
+                )
+            )
+
+        except (
+            Release.DoesNotExist,
+            ReleaseTrack.DoesNotExist
+        ):
+
+            return Response(
+                {
+                    "error":
+                    "Track not found"
+                },
+                status=404
+            )
+
+        if direction == "up":
+
+            swap_track = (
+                ReleaseTrack.objects
+                .filter(
+                    release=release,
+                    track_number=
+                    current_track.track_number - 1
+                )
+                .first()
+            )
+
+        elif direction == "down":
+
+            swap_track = (
+                ReleaseTrack.objects
+                .filter(
+                    release=release,
+                    track_number=
+                    current_track.track_number + 1
+                )
+                .first()
+            )
+
+        else:
+
+            return Response(
+                {
+                    "error":
+                    "Invalid direction"
+                },
+                status=400
+            )
+
+        if not swap_track:
+
+            return Response(
+                {
+                    "message":
+                    "Nothing to reorder"
+                }
+            )
+
+        with transaction.atomic():
+
+            temp_number = 99999
+
+            current_number = (
+                current_track.track_number
+            )
+
+            swap_number = (
+                swap_track.track_number
+            )
+
+            current_track.track_number = (
+                temp_number
+            )
+
+            current_track.save()
+
+            swap_track.track_number = (
+                current_number
+            )
+
+            swap_track.save()
+
+            current_track.track_number = (
+                swap_number
+            )
+
+            current_track.save()
+
+        return Response(
+            {
+                "message":
+                "Tracks reordered successfully"
+            }
+        )
     
 class ArtistReleaseDetailView(APIView):
 
@@ -1120,12 +1297,123 @@ class ArtistReleaseDetailView(APIView):
         )
 
 class SearchSuggestionsView(APIView):
+
     permission_classes = [AllowAny]
+
     def get(self, request):
+
         query = request.GET.get("q")
+
         if not query:
+
             return Response([])
+
         suggestions = []
+
+        # =====================
+        # GENRE MATCH
+        # =====================
+
+        genre = (
+            Genre.objects
+            .filter(
+                name__icontains=query
+            )
+            .first()
+        )
+
+        if genre:
+
+            suggestions.append({
+
+                "type": "genre",
+
+                "id": genre.slug,
+
+                "title": genre.name,
+
+                "subtitle": "Genre"
+
+            })
+
+            releases = (
+                Release.objects
+                .filter(
+                    genre=genre,
+                    visibility_status="public",
+                    is_published=True
+                )[:2]
+            )
+
+            for release in releases:
+
+                suggestions.append({
+
+                    "type": "release",
+
+                    "id": release.release_id,
+
+                    "title": release.title,
+
+                    "subtitle":
+                    release.artist.artist_name
+
+                })
+
+            tracks = (
+                Track.objects
+                .filter(
+                    genre__icontains=genre.name,
+                    visibility_status="public"
+                )[:1]
+            )
+
+            for track in tracks:
+
+                suggestions.append({
+
+                    "type": "track",
+
+                    "id": track.track_id,
+
+                    "title": track.title,
+
+                    "subtitle":
+                    track.artist.artist_name
+
+                })
+
+            artist = (
+                ArtistProfile.objects
+                .filter(
+                    releases__genre=genre
+                )
+                .distinct()
+                .first()
+            )
+
+            if artist:
+
+                suggestions.append({
+
+                    "type": "artist",
+
+                    "id": artist.artist_id,
+
+                    "title": artist.artist_name,
+
+                    "subtitle": "Artist"
+
+                })
+
+            return Response(
+                suggestions[:5]
+            )
+
+        # =====================
+        # ARTIST MATCH
+        # =====================
+
         artist = (
             ArtistProfile.objects
             .filter(
@@ -1133,69 +1421,115 @@ class SearchSuggestionsView(APIView):
             )
             .first()
         )
+
         if artist:
+
             suggestions.append({
+
                 "type": "artist",
+
                 "id": artist.artist_id,
+
                 "title": artist.artist_name,
+
                 "subtitle": "Artist"
+
             })
+
             top_tracks = (
                 Track.objects
                 .filter(
                     artist=artist,
                     visibility_status="public"
                 )
-                .order_by("-plays_count")
-                [:4]
+                .order_by(
+                    "-plays_count"
+                )[:4]
             )
+
             for track in top_tracks:
+
                 suggestions.append({
+
                     "type": "track",
+
                     "id": track.track_id,
+
                     "title": track.title,
+
                     "subtitle":
                     artist.artist_name
+
                 })
+
             return Response(
                 suggestions[:5]
             )
+
+        # =====================
+        # RELEASE MATCH
+        # =====================
+
         release = (
             Release.objects
             .filter(
                 title__icontains=query,
-                visibility_status="public"
+                visibility_status="public",
+                is_published=True
             )
             .first()
         )
+
         if release:
+
             suggestions.append({
+
                 "type": "release",
+
                 "id": release.release_id,
+
                 "title": release.title,
+
                 "subtitle":
                 release.artist.artist_name
+
             })
+
             release_tracks = (
                 ReleaseTrack.objects
                 .filter(
                     release=release
                 )
-                .select_related("track")
-                [:4]
+                .select_related(
+                    "track"
+                )[:4]
             )
+
             for rt in release_tracks:
+
                 suggestions.append({
+
                     "type": "track",
-                    "id": rt.track.track_id,
+
+                    "id":
+                    rt.track.track_id,
+
                     "title":
                     rt.track.title,
+
                     "subtitle":
                     release.title
+
                 })
+
             return Response(
                 suggestions[:5]
             )
+
+        # =====================
+        # TRACK MATCH
+        # =====================
+
         track = (
             Track.objects
             .filter(
@@ -1204,20 +1538,32 @@ class SearchSuggestionsView(APIView):
             )
             .first()
         )
+
         if track:
+
             suggestions.append({
+
                 "type": "track",
+
                 "id": track.track_id,
+
                 "title": track.title,
+
                 "subtitle":
                 track.artist.artist_name
+
             })
+
             release_track = (
                 ReleaseTrack.objects
-                .filter(track=track)
+                .filter(
+                    track=track
+                )
                 .first()
             )
+
             if release_track:
+
                 siblings = (
                     ReleaseTrack.objects
                     .filter(
@@ -1226,22 +1572,30 @@ class SearchSuggestionsView(APIView):
                     )
                     .exclude(
                         track=track
-                    )
-                    [:4]
+                    )[:4]
                 )
+
                 for sibling in siblings:
+
                     suggestions.append({
+
                         "type": "track",
+
                         "id":
                         sibling.track.track_id,
+
                         "title":
                         sibling.track.title,
+
                         "subtitle":
                         release_track.release.title
+
                     })
+
             return Response(
                 suggestions[:5]
             )
+
         return Response([])
     
 class SearchDetailsView(APIView):
@@ -1426,4 +1780,55 @@ class SearchDetailsView(APIView):
             })
         return Response({
             "best_match_type": "none"
+        })
+
+class GenreDetailView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request, genre_name):
+        try:
+            genre = Genre.objects.get(
+                name__iexact=genre_name
+            )
+        except Genre.DoesNotExist:
+            return Response(
+                {
+                    "error": "Genre not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+        releases = Release.objects.filter(
+            genre=genre,
+            is_published=True,
+            visibility_status="public"
+        ).select_related(
+            "artist"
+        )
+        return Response({
+            "genre_id":
+                genre.genre_id,
+            "genre_name":
+                genre.name,
+            "releases": [
+                {
+                    "release_id":
+                        release.release_id,
+
+                    "title":
+                        release.title,
+
+                    "artist_id":
+                        release.artist.artist_id,
+
+                    "artist_name":
+                        release.artist.artist_name,
+
+                    "cover_artwork":
+                        release.cover_artwork.url
+                        if release.cover_artwork
+                        else None
+                }
+
+                for release in releases
+
+            ]
         })

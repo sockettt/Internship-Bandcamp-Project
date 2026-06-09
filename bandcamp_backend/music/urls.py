@@ -1,6 +1,6 @@
 from django.urls import path
-from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, ArtistTrackListView, GenreListView, 
-                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, SearchSuggestionsView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
+from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, ArtistTrackListView, GenreDetailView, GenreListView, 
+                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, ReorderReleaseTrackView, SearchSuggestionsView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
                     UpdateTrackView, DeleteTrackView, PublicTrackListView,
                     PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
                     CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
@@ -143,5 +143,15 @@ urlpatterns = [
     path(
         "search/details/",
         SearchDetailsView.as_view()
+    ),
+    path(
+        "genres/<str:genre_name>/",
+        GenreDetailView.as_view(),
+        name="genre-detail"
+    ),
+    path(
+        "releases/<uuid:release_id>/reorder/",
+        ReorderReleaseTrackView.as_view(),
+        name="reorder-release-tracks"
     ),
 ]

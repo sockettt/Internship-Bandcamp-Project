@@ -455,12 +455,16 @@ function ArtistPage() {
               style={{
                 textAlign: "center",
               }}
-            >
+            > <u>
 
-              {release.title}
+              {release.title}</u>
+              <br></br>
+              <br></br>
 
             </h3>
-
+            <h5 style={{textAlign: "center"}}> 
+              {release.release_type}</h5>
+              <br></br>
           </div>
 
         ))}

@@ -33,7 +33,7 @@ function PublicReleasePage() {
   const [loading,
     setLoading] =
     useState(true);
-  
+
   const releaseTypeLabels = {
     album: "Album",
     ep: "EP",
@@ -68,6 +68,7 @@ function PublicReleasePage() {
       setLoading(false);
 
     }
+
   }
 
   async function handleTrackClick(track) {
@@ -97,14 +98,51 @@ function PublicReleasePage() {
     navigate(
       `/tracks/${track.track}`
     );
+
+  }
+
+  function formatDuration(
+    totalSeconds
+  ) {
+
+    if (!totalSeconds) {
+
+      return "0 sec";
+
+    }
+
+    const minutes =
+      Math.floor(
+        totalSeconds / 60
+      );
+
+    const seconds =
+      totalSeconds % 60;
+
+    return (
+      `${minutes} min ${seconds} sec`
+    );
+
   }
 
   if (loading) {
-    return <h2>Loading...</h2>;
+
+    return (
+      <h2>
+        Loading...
+      </h2>
+    );
+
   }
 
   if (!release) {
-    return <h2>Release not found.</h2>;
+
+    return (
+      <h2>
+        Release not found.
+      </h2>
+    );
+
   }
 
   return (
@@ -144,7 +182,8 @@ function PublicReleasePage() {
           />
 
         )}
-        <br></br>
+
+        <br />
 
         <h1
           style={{
@@ -163,8 +202,20 @@ function PublicReleasePage() {
           style={{
             color: "#b3b3b3",
             textDecoration: "none",
-            fontSize: "1.3rem",
+            fontSize: "1.5rem",
             fontWeight: "bold",
+          }}
+          onMouseEnter={(e) => {
+
+            e.target.style.textDecoration =
+              "underline";
+
+          }}
+          onMouseLeave={(e) => {
+
+            e.target.style.textDecoration =
+              "none";
+
           }}
         >
 
@@ -176,16 +227,44 @@ function PublicReleasePage() {
           style={{
             marginTop: "15px",
             color: "#b3b3b3",
-            fontSize: "1rem",
+            fontSize: "1.3rem",
+            marginBottom: "10px",
           }}
         >
 
-          {release.track_count} Track
-          {release.track_count !== 1
-            ? "s"
-            : ""}
+          {
+            releaseTypeLabels[
+              release.release_type
+            ]
+          }
+
+        </p>
+
+        <p
+          style={{
+            color: "#b3b3b3",
+            fontSize: "1rem",
+            marginBottom: "20px",
+          }}
+        >
+
+          {release.published_year}
+
           {" • "}
-          {releaseTypeLabels[release.release_type]}
+
+          {release.track_count}
+
+          {" "}
+
+          {release.track_count === 1
+            ? "Track"
+            : "Tracks"}
+
+          {" • "}
+
+          {formatDuration(
+            release.total_duration_seconds
+          )}
 
         </p>
 
@@ -256,8 +335,6 @@ function PublicReleasePage() {
             }}
           >
 
-            {/* TRACK ARTWORK */}
-
             {release.cover_artwork ? (
 
               <img
@@ -291,8 +368,6 @@ function PublicReleasePage() {
               </div>
 
             )}
-
-            {/* TRACK INFO */}
 
             <div
               style={{
@@ -333,6 +408,7 @@ function PublicReleasePage() {
     </div>
 
   );
+
 }
 
 export default PublicReleasePage;

@@ -286,7 +286,9 @@ class ReleaseTrackSerializer(
 
         return None
 
-class PublicReleaseDetailSerializer(serializers.ModelSerializer):
+class PublicReleaseDetailSerializer(
+    serializers.ModelSerializer
+):
 
     artist_name = serializers.CharField(
         source='artist.artist_name',
@@ -304,10 +306,21 @@ class PublicReleaseDetailSerializer(serializers.ModelSerializer):
         source="genre.name",
         read_only=True
     )
+
     track_count = serializers.SerializerMethodField()
 
+    total_duration_seconds = (
+        serializers.SerializerMethodField()
+    )
+
+    published_year = (
+        serializers.SerializerMethodField()
+    )
+
     class Meta:
+
         model = Release
+
         fields = [
             'release_id',
             'artist_id',
@@ -319,7 +332,9 @@ class PublicReleaseDetailSerializer(serializers.ModelSerializer):
             'cover_artwork',
             'visibility_status',
             'published_at',
+            'published_year',
             'track_count',
+            'total_duration_seconds',
             'created_at',
             'tracks'
         ]
@@ -344,9 +359,46 @@ class PublicReleaseDetailSerializer(serializers.ModelSerializer):
             many=True,
             context=self.context
         ).data
-    
-    def get_track_count(self, obj):
-        return obj.release_tracks.count()
+
+    def get_track_count(
+        self,
+        obj
+    ):
+
+        return (
+            obj.release_tracks.count()
+        )
+
+    def get_total_duration_seconds(
+        self,
+        obj
+    ):
+
+        total_duration = 0
+
+        for release_track in (
+            obj.release_tracks.all()
+        ):
+
+            total_duration += (
+                release_track.track.duration_seconds
+                or 0
+            )
+
+        return total_duration
+
+    def get_published_year(
+        self,
+        obj
+    ):
+
+        if obj.published_at:
+
+            return (
+                obj.published_at.year
+            )
+
+        return None
 
 class GenreSerializer(serializers.ModelSerializer):
     class Meta:
