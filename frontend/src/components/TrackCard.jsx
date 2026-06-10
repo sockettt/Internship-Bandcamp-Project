@@ -9,19 +9,24 @@ import {
 
 const TrackCard = ({ track }) => {
 
-  const { playTrack } =
-    usePlayer();
+  const {
+    playQueue,
+  } = usePlayer();
 
   const navigate =
     useNavigate();
 
   function handleTrackClick() {
 
-    playTrack(track);
+    playQueue(
+      [track],
+      0
+    );
 
     navigate(
       `/tracks/${track.track_id}`
     );
+
   }
 
   return (
@@ -106,13 +111,13 @@ const TrackCard = ({ track }) => {
 
             {track.artist_name
               ? track.artist_name
-                  .split(" ")
-                  .map(
-                    word =>
-                      word.charAt(0).toUpperCase() +
-                      word.slice(1)
-                  )
-                  .join(" ")
+                .split(" ")
+                .map(
+                  word =>
+                    word.charAt(0).toUpperCase() +
+                    word.slice(1)
+                )
+                .join(" ")
               : "Unknown Artist"}
 
           </Link>
@@ -123,13 +128,13 @@ const TrackCard = ({ track }) => {
 
             {track.artist_name
               ? track.artist_name
-                  .split(" ")
-                  .map(
-                    word =>
-                      word.charAt(0).toUpperCase() +
-                      word.slice(1)
-                  )
-                  .join(" ")
+                .split(" ")
+                .map(
+                  word =>
+                    word.charAt(0).toUpperCase() +
+                    word.slice(1)
+                )
+                .join(" ")
               : "Unknown Artist"}
 
           </p>

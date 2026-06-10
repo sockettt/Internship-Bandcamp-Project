@@ -8,37 +8,503 @@ import {
 
 const PlayerContext = createContext();
 
-export function PlayerProvider({ children }) {
+export function PlayerProvider({
+  children,
+}) {
 
-  const audioRef = useRef(new Audio());
+  const audioRef =
+    useRef(new Audio());
 
-  const [currentTrack, setCurrentTrack] =
-    useState(null);
+  const [
+    currentTrack,
+    setCurrentTrack,
+  ] = useState(null);
 
-  const [isPlaying, setIsPlaying] =
-    useState(false);
+  const [
+    queue,
+    setQueue,
+  ] = useState([]);
 
-  const [currentTime, setCurrentTime] =
-    useState(0);
+  const [
+    shuffledQueue,
+    setShuffledQueue,
+  ] = useState([]);
 
-  const [duration, setDuration] =
-    useState(0);
+  const [
+    currentIndex,
+    setCurrentIndex,
+  ] = useState(-1);
+
+  const [
+    isPlaying,
+    setIsPlaying,
+  ] = useState(false);
+
+  const [
+    currentTime,
+    setCurrentTime,
+  ] = useState(0);
+
+  const [
+    duration,
+    setDuration,
+  ] = useState(0);
+
+  const [
+    repeatMode,
+    setRepeatMode,
+  ] = useState("off");
+
+  const [
+    shuffleEnabled,
+    setShuffleEnabled,
+  ] = useState(false);
+
+  // =====================
+  // PLAY TRACK
+  // =====================
+
+  const playTrack = async (
+    track
+  ) => {
+
+    if (!track) {
+      return;
+    }
+
+    const audio =
+      audioRef.current;
+
+    const streamUrl =
+      `http://127.0.0.1:8000/api/music/tracks/${track.track_id}/stream/`;
+
+    if (
+      currentTrack?.track_id ===
+      track.track_id
+    ) {
+
+      audio.currentTime = 0;
+
+      await audio.play();
+
+      setIsPlaying(true);
+
+      return;
+
+    }
+
+    audio.src =
+      streamUrl;
+
+    audio.currentTime = 0;
+
+    setCurrentTrack(
+      track
+    );
+
+    await audio.play();
+
+    setIsPlaying(true);
+
+    if (
+      "mediaSession" in
+      navigator
+    ) {
+
+      navigator.mediaSession.metadata =
+        new MediaMetadata({
+
+          title:
+            track.title,
+
+          artist:
+            track.artist_name ||
+            "Unknown Artist",
+
+          album:
+            "Bandcamp Clone",
+
+        });
+
+    }
+
+  };
+
+  // =====================
+  // PLAY QUEUE
+  // =====================
+
+  const playQueue =
+    async (
+      tracks,
+      startIndex = 0
+    ) => {
+
+      setQueue(
+        tracks
+      );
+
+      setCurrentIndex(
+        startIndex
+      );
+
+      await playTrack(
+        tracks[
+        startIndex
+        ]
+      );
+
+    };
+
+  // =====================
+  // NEXT TRACK
+  // =====================
+
+  const nextTrack =
+    async () => {
+
+      const activeQueue =
+
+        shuffleEnabled
+
+          ? shuffledQueue
+
+          : queue;
+
+      if (
+        activeQueue.length === 0
+      ) {
+        return;
+      }
+
+      // END OF SHUFFLED QUEUE
+
+      if (
+        currentIndex >=
+        activeQueue.length - 1
+      ) {
+
+        if (
+          shuffleEnabled
+        ) {
+
+          const lastTrackId =
+
+            activeQueue[
+              activeQueue.length - 1
+            ].track_id;
+
+          const nextShuffle =
+
+            createShuffledQueue(
+
+              queue,
+
+              activeQueue[0]
+                .track_id,
+
+              lastTrackId
+
+            );
+
+          setShuffledQueue(
+            nextShuffle
+          );
+
+          setCurrentIndex(
+            0
+          );
+
+          await playTrack(
+            nextShuffle[0]
+          );
+
+          return;
+
+        }
+
+        setCurrentIndex(
+          0
+        );
+
+        await playTrack(
+          queue[0]
+        );
+
+        return;
+
+      }
+
+      const nextIndex =
+        currentIndex + 1;
+
+      setCurrentIndex(
+        nextIndex
+      );
+
+      await playTrack(
+
+        activeQueue[
+        nextIndex
+        ]
+
+      );
+
+    };
+
+  // =====================
+  // PREVIOUS TRACK
+  // =====================
+
+  const previousTrack =
+    async () => {
+
+      const activeQueue =
+
+        shuffleEnabled
+
+          ? shuffledQueue
+
+          : queue;
+
+      if (
+        activeQueue.length === 0
+      ) {
+        return;
+      }
+
+      if (
+        currentIndex <= 0
+      ) {
+
+        const lastIndex =
+
+          activeQueue.length - 1;
+
+        setCurrentIndex(
+          lastIndex
+        );
+
+        await playTrack(
+
+          activeQueue[
+          lastIndex
+          ]
+
+        );
+
+        return;
+
+      }
+
+      const previousIndex =
+
+        currentIndex - 1;
+
+      setCurrentIndex(
+        previousIndex
+      );
+
+      await playTrack(
+
+        activeQueue[
+        previousIndex
+        ]
+
+      );
+
+    };
+
+  // =====================
+  // REPEAT
+  // =====================
+
+  const cycleRepeatMode =
+    () => {
+
+      if (
+        repeatMode ===
+        "off"
+      ) {
+
+        setRepeatMode(
+          "one"
+        );
+
+      }
+
+      else if (
+        repeatMode ===
+        "one"
+      ) {
+
+        setRepeatMode(
+          "all"
+        );
+
+      }
+
+      else {
+
+        setRepeatMode(
+          "off"
+        );
+
+      }
+
+    };
+
+  // =====================
+  // SHUFFLE
+  // =====================
+
+  function createShuffledQueue(
+    tracks,
+    currentTrackId,
+    previousLastTrackId = null
+  ) {
+
+    const currentTrack =
+      tracks.find(
+        track =>
+          track.track_id ===
+          currentTrackId
+      );
+
+    const remainingTracks =
+      tracks.filter(
+        track =>
+          track.track_id !==
+          currentTrackId
+      );
+
+    for (
+      let i =
+        remainingTracks.length - 1;
+      i > 0;
+      i--
+    ) {
+
+      const j =
+        Math.floor(
+          Math.random() *
+          (i + 1)
+        );
+
+      [
+        remainingTracks[i],
+        remainingTracks[j],
+      ] = [
+          remainingTracks[j],
+          remainingTracks[i],
+        ];
+
+    }
+
+    let newQueue = [
+
+      currentTrack,
+
+      ...remainingTracks,
+
+    ];
+
+    if (
+      previousLastTrackId &&
+      newQueue[0]?.track_id ===
+      previousLastTrackId
+    ) {
+
+      const swapIndex =
+        newQueue.findIndex(
+          track =>
+            track.track_id !==
+            previousLastTrackId
+        );
+
+      if (
+        swapIndex > 0
+      ) {
+
+        [
+          newQueue[0],
+          newQueue[swapIndex],
+        ] = [
+            newQueue[swapIndex],
+            newQueue[0],
+          ];
+
+      }
+
+    }
+
+    return newQueue;
+
+  }
+
+  const toggleShuffle =
+    () => {
+
+      const newValue =
+        !shuffleEnabled;
+
+      setShuffleEnabled(
+        newValue
+      );
+
+      if (
+        newValue &&
+        queue.length > 0 &&
+        currentTrack
+      ) {
+
+        const newQueue =
+          createShuffledQueue(
+
+            queue,
+
+            currentTrack.track_id
+
+          );
+
+        setShuffledQueue(
+          newQueue
+        );
+
+        setCurrentIndex(
+          0
+        );
+
+      }
+
+    };
+
+  // =====================
+  // AUDIO EVENTS
+  // =====================
 
   useEffect(() => {
 
-    const audio = audioRef.current;
+    const audio =
+      audioRef.current;
 
-    const updateTime = () => {
-      setCurrentTime(audio.currentTime);
-    };
+    const updateTime =
+      () => {
 
-    const updateDuration = () => {
-      setDuration(audio.duration || 0);
-    };
+        setCurrentTime(
+          audio.currentTime
+        );
 
-    const handleEnded = () => {
-      setIsPlaying(false);
-    };
+      };
+
+    const updateDuration =
+      () => {
+
+        setDuration(
+          audio.duration || 0
+        );
+
+      };
 
     audio.addEventListener(
       "timeupdate",
@@ -50,29 +516,47 @@ export function PlayerProvider({ children }) {
       updateDuration
     );
 
-    audio.addEventListener(
-      "ended",
-      handleEnded
-    );
-
-    // EARPHONE / LOCKSCREEN CONTROLS
-    if ("mediaSession" in navigator) {
+    if (
+      "mediaSession" in
+      navigator
+    ) {
 
       navigator.mediaSession.setActionHandler(
         "play",
         async () => {
+
           await audio.play();
-          setIsPlaying(true);
+
+          setIsPlaying(
+            true
+          );
+
         }
       );
 
       navigator.mediaSession.setActionHandler(
         "pause",
         () => {
+
           audio.pause();
-          setIsPlaying(false);
+
+          setIsPlaying(
+            false
+          );
+
         }
       );
+
+      navigator.mediaSession.setActionHandler(
+        "nexttrack",
+        nextTrack
+      );
+
+      navigator.mediaSession.setActionHandler(
+        "previoustrack",
+        previousTrack
+      );
+
     }
 
     return () => {
@@ -87,107 +571,171 @@ export function PlayerProvider({ children }) {
         updateDuration
       );
 
-      audio.removeEventListener(
-        "ended",
-        handleEnded
-      );
     };
 
   }, []);
 
-  // PLAY TRACK FROM CARD
-  const playTrack = async (track) => {
+  // =====================
+  // SONG ENDED
+  // =====================
 
-    if (!track) return;
+  useEffect(() => {
 
-    const audio = audioRef.current;
+    const audio =
+      audioRef.current;
 
-    const streamUrl =
-      `http://127.0.0.1:8000/api/music/tracks/${track.track_id}/stream/`;
+    async function handleEnded() {
 
-    // SAME TRACK CLICKED AGAIN
-    // RESTART SONG
-    if (
-      currentTrack?.track_id ===
-      track.track_id
-    ) {
+      if (
+        repeatMode ===
+        "one"
+      ) {
 
-      audio.currentTime = 0;
+        audio.currentTime =
+          0;
 
-      await audio.play();
+        await audio.play();
 
-      setIsPlaying(true);
+        return;
 
-      return;
+      }
+
+      if (
+        currentIndex <
+        queue.length - 1
+      ) {
+
+        await nextTrack();
+
+        return;
+
+      }
+
+      if (
+        repeatMode ===
+        "all" &&
+        queue.length > 0
+      ) {
+
+        await playQueue(
+          queue,
+          0
+        );
+
+        return;
+
+      }
+
+      setIsPlaying(
+        false
+      );
+
     }
 
-    // NEW TRACK
-    audio.src = streamUrl;
+    audio.addEventListener(
+      "ended",
+      handleEnded
+    );
 
-    audio.currentTime = 0;
+    return () => {
 
-    setCurrentTrack(track);
+      audio.removeEventListener(
+        "ended",
+        handleEnded
+      );
 
-    await audio.play();
+    };
 
-    setIsPlaying(true);
+  }, [
+    currentIndex,
+    queue,
+    repeatMode,
+  ]);
 
-    // LOCKSCREEN / HEADSET INFO
-    if ("mediaSession" in navigator) {
+  // =====================
+  // CONTROLS
+  // =====================
 
-      navigator.mediaSession.metadata =
-        new MediaMetadata({
-          title: track.title,
-          artist:
-            track.artist_name ||
-            "Unknown Artist",
-          album: "Bandcamp Clone",
-        });
-    }
-  };
+  const pauseTrack =
+    () => {
 
-  // PAUSE BUTTON
-  const pauseTrack = () => {
+      audioRef.current.pause();
 
-    audioRef.current.pause();
+      setIsPlaying(
+        false
+      );
 
-    setIsPlaying(false);
-  };
+    };
 
-  // RESUME BUTTON
-  const resumeTrack = async () => {
+  const resumeTrack =
+    async () => {
 
-    await audioRef.current.play();
+      await audioRef.current.play();
 
-    setIsPlaying(true);
-  };
+      setIsPlaying(
+        true
+      );
 
-  // SEEK BAR
-  const seekTo = (time) => {
+    };
 
-    audioRef.current.currentTime = time;
+  const seekTo =
+    (time) => {
 
-    setCurrentTime(time);
-  };
+      audioRef.current.currentTime =
+        time;
+
+      setCurrentTime(
+        time
+      );
+
+    };
 
   return (
+
     <PlayerContext.Provider
       value={{
+
         currentTrack,
+
+        queue,
+        currentIndex,
+
         isPlaying,
+
         currentTime,
         duration,
+
+        repeatMode,
+        cycleRepeatMode,
+
+        shuffleEnabled,
+        toggleShuffle,
+
         playTrack,
+        playQueue,
+
+        nextTrack,
+        previousTrack,
+
         pauseTrack,
         resumeTrack,
+
         seekTo,
+
       }}
     >
+
       {children}
+
     </PlayerContext.Provider>
+
   );
+
 }
 
 export function usePlayer() {
-  return useContext(PlayerContext);
+
+  return useContext(
+    PlayerContext
+  );
 }

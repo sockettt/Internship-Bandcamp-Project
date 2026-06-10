@@ -1,6 +1,11 @@
 import {
   Pause,
   Play,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  Repeat1,
+  Shuffle,
 } from "lucide-react";
 
 import {
@@ -22,13 +27,28 @@ function MusicPlayer() {
     useNavigate();
 
   const {
+
     currentTrack,
+
+    nextTrack,
+    previousTrack,
+
+    repeatMode,
+    cycleRepeatMode,
+
+    shuffleEnabled,
+    toggleShuffle,
+
     isPlaying,
+
     currentTime,
     duration,
+
     pauseTrack,
     resumeTrack,
+
     seekTo,
+
   } = usePlayer();
 
   useEffect(() => {
@@ -66,7 +86,9 @@ function MusicPlayer() {
 
         pauseTrack();
 
-      } else {
+      }
+
+      else {
 
         resumeTrack();
 
@@ -98,25 +120,31 @@ function MusicPlayer() {
     return null;
   }
 
-  const formatTime = (
-    time
-  ) => {
+  const formatTime =
+    (time) => {
 
-    if (!time) {
-      return "0:00";
-    }
+      if (!time) {
+        return "0:00";
+      }
 
-    const minutes =
-      Math.floor(time / 60);
+      const minutes =
+        Math.floor(
+          time / 60
+        );
 
-    const seconds =
-      Math.floor(time % 60)
-        .toString()
-        .padStart(2, "0");
+      const seconds =
+        Math.floor(
+          time % 60
+        )
+          .toString()
+          .padStart(
+            2,
+            "0"
+          );
 
-    return `${minutes}:${seconds}`;
+      return `${minutes}:${seconds}`;
 
-  };
+    };
 
   const titleLink =
 
@@ -147,6 +175,8 @@ function MusicPlayer() {
 
       }}
     >
+
+      {/* LEFT SIDE */}
 
       <div
         className="player-track-info"
@@ -189,7 +219,8 @@ function MusicPlayer() {
             style={{
               textDecoration:
                 "none",
-              color: "#b3b3b3",
+              color:
+                "#b3b3b3",
             }}
           >
 
@@ -236,6 +267,8 @@ function MusicPlayer() {
 
       </div>
 
+      {/* CENTER */}
+
       <div
         className="player-center"
         onClick={(e) =>
@@ -243,34 +276,150 @@ function MusicPlayer() {
         }
       >
 
-        <button
-          className="player-button"
-          onClick={(e) => {
-
-            e.stopPropagation();
-
-            if (isPlaying) {
-
-              pauseTrack();
-
-            } else {
-
-              resumeTrack();
-
-            }
-
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
           }}
         >
 
-          {isPlaying
+          {/* SHUFFLE */}
 
-            ? <Pause size={24} />
+          <button
+            className="player-button"
+            onClick={(e) => {
 
-            : <Play size={24} />
+              e.stopPropagation();
 
-          }
+              toggleShuffle();
 
-        </button>
+            }}
+            style={{
+              opacity:
+                shuffleEnabled
+                  ? 1
+                  : 0.5,
+            }}
+          >
+
+            <Shuffle size={18} />
+
+          </button>
+
+          {/* PREVIOUS */}
+
+          <button
+            className="player-button"
+            onClick={(e) => {
+
+              e.stopPropagation();
+
+              previousTrack();
+
+            }}
+          >
+
+            <SkipBack
+              size={20}
+            />
+
+          </button>
+
+          {/* PLAY / PAUSE */}
+
+          <button
+            className="player-button"
+            onClick={(e) => {
+
+              e.stopPropagation();
+
+              if (isPlaying) {
+
+                pauseTrack();
+
+              }
+
+              else {
+
+                resumeTrack();
+
+              }
+
+            }}
+          >
+
+            {isPlaying
+
+              ? (
+                <Pause
+                  size={24}
+                />
+              )
+
+              : (
+                <Play
+                  size={24}
+                />
+              )}
+
+          </button>
+
+          {/* NEXT */}
+
+          <button
+            className="player-button"
+            onClick={(e) => {
+
+              e.stopPropagation();
+
+              nextTrack();
+
+            }}
+          >
+
+            <SkipForward
+              size={20}
+            />
+
+          </button>
+
+          {/* REPEAT */}
+
+          <button
+            className="player-button"
+            onClick={(e) => {
+
+              e.stopPropagation();
+
+              cycleRepeatMode();
+
+            }}
+            style={{
+              opacity:
+                repeatMode === "off"
+                  ? 0.5
+                  : 1,
+            }}
+          >
+
+            {repeatMode === "one"
+
+              ? (
+                <Repeat1
+                  size={18}
+                />
+              )
+
+              : (
+                <Repeat
+                  size={18}
+                />
+              )}
+
+          </button>
+
+        </div>
 
         <div
           className="progress-container"
@@ -287,8 +436,12 @@ function MusicPlayer() {
           <input
             type="range"
             min="0"
-            max={duration || 0}
-            value={currentTime}
+            max={
+              duration || 0
+            }
+            value={
+              currentTime
+            }
             onClick={(e) =>
               e.stopPropagation()
             }

@@ -23,7 +23,7 @@ function PublicReleasePage() {
   const navigate =
     useNavigate();
 
-  const { playTrack } =
+  const { playQueue } =
     usePlayer();
 
   const [release,
@@ -71,32 +71,41 @@ function PublicReleasePage() {
 
   }
 
-  async function handleTrackClick(track) {
+  async function handleTrackClick(
+    clickedTrack,
+    clickedIndex
+  ) {
 
-    const trackData = {
+    const queueTracks =
+      release.tracks.map(track => ({
 
-      track_id:
-        track.track,
+        track_id:
+          track.track,
 
-      title:
-        track.track_title,
+        title:
+          track.track_title,
 
-      artist_name:
-        release.artist_name,
+        artist_name:
+          release.artist_name,
 
-      artist_id:
-        release.artist_id,
+        artist_id:
+          release.artist_id,
 
-      release_id:
-        release.release_id,
-    };
+        release_id:
+          release.release_id,
 
-    await playTrack(
-      trackData
+        display_artwork:
+          release.cover_artwork,
+
+      }));
+
+    await playQueue(
+      queueTracks,
+      clickedIndex
     );
 
     navigate(
-      `/tracks/${track.track}`
+      `/tracks/${clickedTrack.track}`
     );
 
   }
@@ -234,7 +243,7 @@ function PublicReleasePage() {
 
           {
             releaseTypeLabels[
-              release.release_type
+            release.release_type
             ]
           }
 
@@ -317,91 +326,93 @@ function PublicReleasePage() {
         }}
       >
 
-        {release.tracks.map(track => (
-
-          <div
-            key={
-              track.release_track_id
-            }
-            onClick={() =>
-              handleTrackClick(
-                track
-              )
-            }
-            className="track-card"
-            style={{
-              cursor: "pointer",
-              overflow: "hidden",
-            }}
-          >
-
-            {release.cover_artwork ? (
-
-              <img
-                src={
-                  `http://127.0.0.1:8000${release.cover_artwork}`
-                }
-                alt={
-                  track.track_title
-                }
-                style={{
-                  width: "100%",
-                  height: "250px",
-                  objectFit: "cover",
-                }}
-              />
-
-            ) : (
-
-              <div
-                style={{
-                  height: "250px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "4rem",
-                }}
-              >
-
-                🎵
-
-              </div>
-
-            )}
+        {release.tracks.map(
+          (track, index) => (
 
             <div
+              key={
+                track.release_track_id
+              }
+              onClick={() =>
+                handleTrackClick(
+                  track,
+                  index
+                )
+              }
+              className="track-card"
               style={{
-                padding: "15px",
+                cursor: "pointer",
+                overflow: "hidden",
               }}
             >
 
-              <p
+              {release.cover_artwork ? (
+
+                <img
+                  src={
+                    `http://127.0.0.1:8000${release.cover_artwork}`
+                  }
+                  alt={
+                    track.track_title
+                  }
+                  style={{
+                    width: "100%",
+                    height: "250px",
+                    objectFit: "cover",
+                  }}
+                />
+
+              ) : (
+
+                <div
+                  style={{
+                    height: "250px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "4rem",
+                  }}
+                >
+
+                  🎵
+
+                </div>
+
+              )}
+
+              <div
                 style={{
-                  color: "#9f6cff",
-                  fontWeight: "bold",
-                  marginBottom: "8px",
+                  padding: "15px",
                 }}
               >
 
-                Track #{track.track_number}
+                <p
+                  style={{
+                    color: "#9f6cff",
+                    fontWeight: "bold",
+                    marginBottom: "8px",
+                  }}
+                >
 
-              </p>
+                  Track #{track.track_number}
 
-              <h3
-                style={{
-                  margin: 0,
-                }}
-              >
+                </p>
 
-                {track.track_title}
+                <h3
+                  style={{
+                    margin: 0,
+                  }}
+                >
 
-              </h3>
+                  {track.track_title}
+
+                </h3>
+
+              </div>
 
             </div>
 
-          </div>
-
-        ))}
+          ))}
 
       </div>
 
