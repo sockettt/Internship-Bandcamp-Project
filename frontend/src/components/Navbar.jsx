@@ -5,6 +5,8 @@ import {
 
 import {
   useState,
+  useEffect,
+  useRef,
 } from "react";
 
 import {
@@ -34,6 +36,50 @@ function Navbar() {
   const [showSuggestions,
     setShowSuggestions] =
     useState(false);
+
+  const [showProfileMenu,
+    setShowProfileMenu] =
+    useState(false);
+
+  const profileMenuRef =
+    useRef(null);
+
+  useEffect(() => {
+
+    function handleClickOutside(
+      event
+    ) {
+
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(
+          event.target
+        )
+      ) {
+
+        setShowProfileMenu(
+          false
+        );
+
+      }
+
+    }
+
+    document.addEventListener(
+      "mousedown",
+      handleClickOutside
+    );
+
+    return () => {
+
+      document.removeEventListener(
+        "mousedown",
+        handleClickOutside
+      );
+
+    };
+
+  }, []);
 
   function handleSearch(e) {
 
@@ -142,15 +188,39 @@ function Navbar() {
 
   }
 
+  function handleLogout() {
+
+    const confirmed =
+      window.confirm(
+        "Are you sure you want to log out?"
+      );
+
+    if (!confirmed) {
+      return;
+    }
+
+    logout();
+
+    navigate("/");
+
+  }
+
   return (
 
     <nav className="navbar">
 
-      <div className="logo">
+      <Link
+        to="/"
+        className="logo"
+        style={{
+          color: "white",
+          textDecoration: "none",
+        }}
+      >
 
-        Bandcamp Clone
+        Saketh's Bandcamp
 
-      </div>
+      </Link>
 
       <form
         onSubmit={handleSearch}
@@ -216,10 +286,10 @@ function Navbar() {
                         {suggestion.type === "artist"
                           ? "👤"
                           : suggestion.type === "release"
-                          ? "💿"
-                          : suggestion.type === "genre"
-                          ? "🎤"
-                          : "🎵"}
+                            ? "💿"
+                            : suggestion.type === "genre"
+                              ? "🎤"
+                              : "🎵"}
 
                       </div>
 
@@ -269,24 +339,13 @@ function Navbar() {
 
       </form>
 
-      <div className="nav-links">
-
-        <Link to="/">
-
-          Home
-
-        </Link>
-
-        {user?.role ===
-          "artist" && (
-
-          <Link to="/dashboard">
-
-            Dashboard
-
-          </Link>
-
-        )}
+      <div
+        ref={profileMenuRef}
+        className="nav-links"
+        style={{
+          position: "relative",
+        }}
+      >
 
         {!user ? (
 
@@ -310,26 +369,134 @@ function Navbar() {
 
           <>
 
-            <Link
-              to="/account"
+            <div
+              onClick={() =>
+                setShowProfileMenu(
+                  !showProfileMenu
+                )
+              }
               style={{
+                width: "42px",
+                height: "42px",
+                borderRadius: "50%",
+                background:
+                  "linear-gradient(135deg, #9f6cff, #6a00ff)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 color: "white",
-                textDecoration: "none",
+                fontWeight: "bold",
+                fontSize: "18px",
+                cursor: "pointer",
+                userSelect: "none",
+                marginRight: "20px",
               }}
             >
 
-              {user.username}
+              {user.username
+                ?.charAt(0)
+                .toUpperCase()}
 
-            </Link>
+            </div>
 
-            <button
-              className="logout-btn"
-              onClick={logout}
-            >
+            {showProfileMenu && (
 
-              Logout
+              <div
+                style={{
+                  position: "absolute",
+                  top: "55px",
+                  right: "0",
+                  width: "220px",
+                  background: "#181818",
+                  border: "1px solid #333",
+                  borderRadius: "10px",
+                  overflow: "hidden",
+                  zIndex: 1000,
+                  boxShadow:
+                    "0 10px 25px rgba(0,0,0,0.4)",
+                }}
+              >
 
-            </button>
+                <div
+                  onClick={() => {
+
+                    navigate(
+                      "/account"
+                    );
+
+                    setShowProfileMenu(
+                      false
+                    );
+
+                  }}
+                  style={{
+                    padding:
+                      "14px 18px",
+                    cursor:
+                      "pointer",
+                  }}
+                >
+
+                  Account Settings
+
+                </div>
+
+                {user.role ===
+                  "artist" && (
+
+                    <div
+                      onClick={() => {
+
+                        navigate(
+                          "/dashboard"
+                        );
+
+                        setShowProfileMenu(
+                          false
+                        );
+
+                      }}
+                      style={{
+                        padding:
+                          "14px 18px",
+                        cursor:
+                          "pointer",
+                      }}
+                    >
+
+                      Artist Dashboard
+
+                    </div>
+
+                  )}
+
+                <div
+                  onClick={() => {
+
+                    setShowProfileMenu(
+                      false
+                    );
+
+                    handleLogout();
+
+                  }}
+                  style={{
+                    padding:
+                      "14px 18px",
+                    cursor:
+                      "pointer",
+                    color:
+                      "#ff7070",
+                  }}
+                >
+
+                  Logout
+
+                </div>
+
+              </div>
+
+            )}
 
           </>
 

@@ -78,11 +78,55 @@ function HomePage() {
       setLoading(false);
 
     }
+
   }
 
   if (loading) {
-    return <h2>Loading...</h2>;
+
+    return (
+      <h2>
+        Loading...
+      </h2>
+    );
+
   }
+
+  const limitedTracks = [];
+
+  const artistCounts = {};
+
+  tracks.forEach(track => {
+
+    const artistName =
+      track.artist_name;
+
+    if (
+      !artistCounts[artistName]
+    ) {
+
+      artistCounts[
+        artistName
+      ] = 0;
+
+    }
+
+    if (
+      artistCounts[
+        artistName
+      ] < 3
+    ) {
+
+      limitedTracks.push(
+        track
+      );
+
+      artistCounts[
+        artistName
+      ] += 1;
+
+    }
+
+  });
 
   return (
 
@@ -92,24 +136,30 @@ function HomePage() {
 
       <h1>
         Discover Music
-      </h1> <br></br>
+      </h1>
+
+      <br />
 
       <h2>
-        🔥 Trending Tracks
+        💿 Featured Releases
       </h2>
 
       <div
         className="tracks-grid"
       >
 
-        {tracks.map(track => (
+        {releases.map(
+          release => (
 
-          <TrackCard
-            key={track.track_id}
-            track={track}
-          />
+            <ReleaseCard
+              key={
+                release.release_id
+              }
+              release={release}
+            />
 
-        ))}
+          )
+        )}
 
       </div>
 
@@ -118,21 +168,25 @@ function HomePage() {
           marginTop: "40px",
         }}
       >
-        💿 Featured Releases
+        🔥 Trending Tracks
       </h2>
 
       <div
         className="tracks-grid"
       >
 
-        {releases.map(release => (
+        {limitedTracks.map(
+          track => (
 
-          <ReleaseCard
-            key={release.release_id}
-            release={release}
-          />
+            <TrackCard
+              key={
+                track.track_id
+              }
+              track={track}
+            />
 
-        ))}
+          )
+        )}
 
       </div>
 
@@ -148,20 +202,25 @@ function HomePage() {
         className="tracks-grid"
       >
 
-        {artists.map(artist => (
+        {artists.map(
+          artist => (
 
-          <ArtistCard
-            key={artist.artist_id}
-            artist={artist}
-          />
+            <ArtistCard
+              key={
+                artist.artist_id
+              }
+              artist={artist}
+            />
 
-        ))}
+          )
+        )}
 
       </div>
 
     </div>
 
   );
+
 }
 
 export default HomePage;

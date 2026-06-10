@@ -1,5 +1,3 @@
-// src/pages/SearchPage.jsx
-
 import {
   useEffect,
   useState,
@@ -77,7 +75,7 @@ function SearchPage() {
   if (
     !results ||
     results.best_match_type ===
-      "none"
+    "none"
   ) {
 
     return (
@@ -110,16 +108,16 @@ function SearchPage() {
 
       <br />
 
-      {/* ARTIST SEARCH */}
+      {/* GENRE SEARCH */}
 
-      {results.best_match_type ===
-        "artist" && (
+      {results.best_match_type === "genre" && (
 
         <>
 
           <h2>
-            Artist
+            Genre
           </h2>
+          <br></br>
 
           <div
             className="track-card"
@@ -130,38 +128,28 @@ function SearchPage() {
             }}
             onClick={() =>
               navigate(
-                `/artists/${results.artist.artist_id}`
+                `/genres/${results.genres[0].slug}`
               )
             }
           >
 
-            {results.artist.profile_image && (
-
-              <img
-                src={
-                  `http://127.0.0.1:8000${results.artist.profile_image}`
-                }
-                alt={
-                  results.artist.artist_name
-                }
-                style={{
-                  width: "100%",
-                  height: "250px",
-                  objectFit: "cover",
-                }}
-              />
-
-            )}
-
             <div
-              className="track-info"
+              style={{
+                width: "100%",
+                height: "250px",
+                background:
+                  "linear-gradient(135deg, #9f6cff, #6a00ff)",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                fontSize: "3rem",
+                fontWeight: "bold",
+                color: "white",
+                textTransform: "uppercase",
+              }}
             >
 
-              <h2>
-                {
-                  results.artist.artist_name
-                }
-              </h2>
+              {results.genres[0].name}
 
             </div>
 
@@ -177,29 +165,23 @@ function SearchPage() {
               release => (
 
                 <div
-                  key={
-                    release.release_id
-                  }
+                  key={release.release_id}
                   className="track-card"
+                  style={{
+                    cursor: "pointer",
+                  }}
                   onClick={() =>
                     navigate(
                       `/releases/${release.release_id}`
                     )
                   }
-                  style={{
-                    cursor: "pointer",
-                  }}
                 >
 
                   {release.cover_artwork && (
 
                     <img
-                      src={
-                        `http://127.0.0.1:8000${release.cover_artwork}`
-                      }
-                      alt={
-                        release.title
-                      }
+                      src={`http://127.0.0.1:8000${release.cover_artwork}`}
+                      alt={release.title}
                       style={{
                         width: "100%",
                         height: "220px",
@@ -209,13 +191,15 @@ function SearchPage() {
 
                   )}
 
-                  <div
-                    className="track-info"
-                  >
+                  <div className="track-info">
 
                     <h3>
                       {release.title}
                     </h3>
+
+                    <p>
+                      {release.artist_name}
+                    </p>
 
                   </div>
 
@@ -229,35 +213,45 @@ function SearchPage() {
           <br />
 
           <h2>
-            Tracks
+            Artists
           </h2>
 
           <div className="tracks-grid">
 
-            {results.tracks.map(
-              track => (
+            {results.artists.map(
+              artist => (
 
                 <div
-                  key={
-                    track.track_id
-                  }
+                  key={artist.artist_id}
                   className="track-card"
                   style={{
                     cursor: "pointer",
                   }}
                   onClick={() =>
                     navigate(
-                      `/tracks/${track.track_id}`
+                      `/artists/${artist.artist_id}`
                     )
                   }
                 >
 
-                  <div
-                    className="track-info"
-                  >
+                  {artist.profile_image && (
+
+                    <img
+                      src={`http://127.0.0.1:8000${artist.profile_image}`}
+                      alt={artist.artist_name}
+                      style={{
+                        width: "100%",
+                        height: "220px",
+                        objectFit: "cover",
+                      }}
+                    />
+
+                  )}
+
+                  <div className="track-info">
 
                     <h3>
-                      {track.title}
+                      {artist.artist_name}
                     </h3>
 
                   </div>
@@ -272,331 +266,572 @@ function SearchPage() {
         </>
 
       )}
+
+      {/* ARTIST SEARCH */}
+
+      {results.best_match_type ===
+        "artist" && (
+
+          <>
+
+            <h2>
+              Artist
+            </h2>
+
+            <div
+              className="track-card"
+              style={{
+                maxWidth: "350px",
+                cursor: "pointer",
+                marginBottom: "40px",
+              }}
+              onClick={() =>
+                navigate(
+                  `/artists/${results.artist.artist_id}`
+                )
+              }
+            >
+
+              {results.artist.profile_image && (
+
+                <img
+                  src={
+                    `http://127.0.0.1:8000${results.artist.profile_image}`
+                  }
+                  alt={
+                    results.artist.artist_name
+                  }
+                  style={{
+                    width: "100%",
+                    height: "250px",
+                    objectFit: "cover",
+                  }}
+                />
+
+              )}
+
+              <div
+                className="track-info"
+              >
+
+                <h2>
+                  {
+                    results.artist.artist_name
+                  }
+                </h2>
+
+              </div>
+
+            </div>
+
+            <h2>
+              Releases
+            </h2>
+
+            <div className="tracks-grid">
+
+              {results.releases.map(
+                release => (
+
+                  <div
+                    key={
+                      release.release_id
+                    }
+                    className="track-card"
+                    onClick={() =>
+                      navigate(
+                        `/releases/${release.release_id}`
+                      )
+                    }
+                    style={{
+                      cursor: "pointer",
+                    }}
+                  >
+
+                    {release.cover_artwork && (
+
+                      <img
+                        src={
+                          `http://127.0.0.1:8000${release.cover_artwork}`
+                        }
+                        alt={
+                          release.title
+                        }
+                        style={{
+                          width: "100%",
+                          height: "220px",
+                          objectFit: "cover",
+                        }}
+                      />
+
+                    )}
+
+                    <div
+                      className="track-info"
+                    >
+
+                      <h3>
+                        {release.title}
+                      </h3>
+
+                    </div>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+
+            <br />
+
+            <h2>
+              Tracks
+            </h2>
+
+            <div className="tracks-grid">
+
+              {results.tracks.map(
+                track => (
+
+                  <div
+                    key={
+                      track.track_id
+                    }
+                    className="track-card"
+                    style={{
+                      cursor: "pointer",
+                    }}
+                    onClick={() =>
+                      navigate(
+                        `/tracks/${track.track_id}`
+                      )
+                    }
+                  >
+
+                    <>
+
+                      {track.display_artwork && (
+
+                        <img
+                          src={`http://127.0.0.1:8000${track.display_artwork}`}
+                          alt={track.title}
+                          style={{
+                            width: "100%",
+                            height: "220px",
+                            objectFit: "cover",
+                          }}
+                        />
+
+                      )}
+
+                      <div className="track-info">
+
+                        <h3>
+                          {track.title}
+                        </h3>
+
+                      </div>
+
+                    </>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+
+          </>
+
+        )}
 
       {/* RELEASE SEARCH */}
 
       {results.best_match_type ===
         "release" && (
 
-        <>
+          <>
 
-          <h2>
-            Release
-          </h2>
-
-          <div
-            className="track-card"
-            style={{
-              maxWidth: "350px",
-              cursor: "pointer",
-            }}
-            onClick={() =>
-              navigate(
-                `/releases/${results.release.release_id}`
-              )
-            }
-          >
-
-            {results.release.cover_artwork && (
-
-              <img
-                src={
-                  `http://127.0.0.1:8000${results.release.cover_artwork}`
-                }
-                alt={
-                  results.release.title
-                }
-                style={{
-                  width: "100%",
-                  height: "250px",
-                  objectFit: "cover",
-                }}
-              />
-
-            )}
+            <h2>
+              Release
+            </h2>
 
             <div
-              className="track-info"
+              className="track-card"
+              style={{
+                maxWidth: "350px",
+                cursor: "pointer",
+              }}
+              onClick={() =>
+                navigate(
+                  `/releases/${results.release.release_id}`
+                )
+              }
             >
 
-              <h2>
-                {results.release.title}
-              </h2>
+              {results.release.cover_artwork && (
 
-            </div>
-
-          </div>
-
-          <br />
-
-          <h2>
-            Artist
-          </h2>
-
-          <div
-            className="track-card"
-            style={{
-              maxWidth: "350px",
-              cursor: "pointer",
-            }}
-            onClick={() =>
-              navigate(
-                `/artists/${results.artist.artist_id}`
-              )
-            }
-          >
-
-            {results.artist.profile_image && (
-
-              <img
-                src={
-                  `http://127.0.0.1:8000${results.artist.profile_image}`
-                }
-                alt={
-                  results.artist.artist_name
-                }
-                style={{
-                  width: "100%",
-                  height: "250px",
-                  objectFit: "cover",
-                }}
-              />
-
-            )}
-
-            <div
-              className="track-info"
-            >
-
-              <h2>
-                {results.artist.artist_name}
-              </h2>
-
-            </div>
-
-          </div>
-
-          <br />
-
-          <h2>
-            Tracks
-          </h2>
-
-          <div className="tracks-grid">
-
-            {results.tracks.map(
-              track => (
-
-                <div
-                  key={
-                    track.track_id
+                <img
+                  src={
+                    `http://127.0.0.1:8000${results.release.cover_artwork}`
                   }
-                  className="track-card"
-                  onClick={() =>
-                    navigate(
-                      `/tracks/${track.track_id}`
-                    )
+                  alt={
+                    results.release.title
                   }
                   style={{
-                    cursor: "pointer",
+                    width: "100%",
+                    height: "250px",
+                    objectFit: "cover",
                   }}
-                >
+                />
+
+              )}
+
+              <div
+                className="track-info"
+              >
+
+                <h2>
+                  {results.release.title}
+                </h2>
+
+              </div>
+
+            </div>
+
+            <br />
+
+            <h2>
+              Artist
+            </h2>
+
+            <div
+              className="track-card"
+              style={{
+                maxWidth: "350px",
+                cursor: "pointer",
+              }}
+              onClick={() =>
+                navigate(
+                  `/artists/${results.artist.artist_id}`
+                )
+              }
+            >
+
+              {results.artist.profile_image && (
+
+                <img
+                  src={
+                    `http://127.0.0.1:8000${results.artist.profile_image}`
+                  }
+                  alt={
+                    results.artist.artist_name
+                  }
+                  style={{
+                    width: "100%",
+                    height: "250px",
+                    objectFit: "cover",
+                  }}
+                />
+
+              )}
+
+              <div
+                className="track-info"
+              >
+
+                <h2>
+                  {results.artist.artist_name}
+                </h2>
+
+              </div>
+
+            </div>
+
+            <br />
+
+            <h2>
+              Tracks
+            </h2>
+
+            <div className="tracks-grid">
+
+              {results.tracks.map(
+                track => (
 
                   <div
-                    className="track-info"
+                    key={
+                      track.track_id
+                    }
+                    className="track-card"
+                    onClick={() =>
+                      navigate(
+                        `/tracks/${track.track_id}`
+                      )
+                    }
+                    style={{
+                      cursor: "pointer",
+                    }}
                   >
 
-                    <h3>
-                      {track.title}
-                    </h3>
+                    <>
+
+                      {track.display_artwork && (
+
+                        <img
+                          src={`http://127.0.0.1:8000${track.display_artwork}`}
+                          alt={track.title}
+                          style={{
+                            width: "100%",
+                            height: "220px",
+                            objectFit: "cover",
+                          }}
+                        />
+
+                      )}
+
+                      <div className="track-info">
+
+                        <h3>
+                          {track.title}
+                        </h3>
+
+                      </div>
+
+                    </>
 
                   </div>
 
-                </div>
+                )
+              )}
 
-              )
-            )}
+            </div>
 
-          </div>
+          </>
 
-        </>
-
-      )}
+        )}
 
       {/* TRACK SEARCH */}
 
       {results.best_match_type ===
         "track" && (
 
-        <>
+          <>
 
-          <h2>
-            Track
-          </h2>
-
-          <div
-            className="track-card"
-            style={{
-              maxWidth: "350px",
-              cursor: "pointer",
-            }}
-            onClick={() =>
-              navigate(
-                `/tracks/${results.track.track_id}`
-              )
-            }
-          >
+            <h2>
+              Track
+            </h2>
 
             <div
-              className="track-info"
+              className="track-card"
+              style={{
+                maxWidth: "350px",
+                cursor: "pointer",
+              }}
+              onClick={() =>
+                navigate(
+                  `/tracks/${results.track.track_id}`
+                )
+              }
             >
 
-              <h2>
-                {results.track.title}
-              </h2>
+              <>
 
-            </div>
+                {results.track.display_artwork && (
 
-          </div>
+                  <img
+                    src={`http://127.0.0.1:8000${results.track.display_artwork}`}
+                    alt={results.track.title}
+                    style={{
+                      width: "100%",
+                      height: "250px",
+                      objectFit: "cover",
+                    }}
+                  />
 
-          <br />
+                )}
 
-          {results.release && (
-
-            <>
-
-              <h2>
-                Release
-              </h2>
-
-              <div
-                className="track-card"
-                style={{
-                  maxWidth: "350px",
-                  cursor: "pointer",
-                }}
-                onClick={() =>
-                  navigate(
-                    `/releases/${results.release.release_id}`
-                  )
-                }
-              >
-
-                <div
-                  className="track-info"
-                >
+                <div className="track-info">
 
                   <h2>
-                    {
-                      results.release.title
-                    }
+                    {results.track.title}
                   </h2>
 
                 </div>
 
-              </div>
-
-            </>
-
-          )}
-
-          <br />
-
-          <h2>
-            Artist
-          </h2>
-
-          <div
-            className="track-card"
-            style={{
-              maxWidth: "350px",
-              cursor: "pointer",
-            }}
-            onClick={() =>
-              navigate(
-                `/artists/${results.artist.artist_id}`
-              )
-            }
-          >
-
-            {results.artist.profile_image && (
-
-              <img
-                src={
-                  `http://127.0.0.1:8000${results.artist.profile_image}`
-                }
-                alt={
-                  results.artist.artist_name
-                }
-                style={{
-                  width: "100%",
-                  height: "250px",
-                  objectFit: "cover",
-                }}
-              />
-
-            )}
-
-            <div
-              className="track-info"
-            >
-
-              <h2>
-                {
-                  results.artist.artist_name
-                }
-              </h2>
+              </>
 
             </div>
 
-          </div>
+            <br />
 
-          <br />
+            {results.release && (
 
-          <h2>
-            More From This Release
-          </h2>
+              <>
 
-          <div className="tracks-grid">
-
-            {results.related_tracks.map(
-              track => (
+                <h2>
+                  Release
+                </h2>
 
                 <div
-                  key={
-                    track.track_id
-                  }
                   className="track-card"
                   style={{
+                    maxWidth: "350px",
                     cursor: "pointer",
                   }}
                   onClick={() =>
                     navigate(
-                      `/tracks/${track.track_id}`
+                      `/releases/${results.release.release_id}`
                     )
                   }
                 >
 
-                  <div
-                    className="track-info"
-                  >
+                  <>
 
-                    <h3>
-                      {track.title}
-                    </h3>
+                    {results.release.cover_artwork && (
 
-                  </div>
+                      <img
+                        src={`http://127.0.0.1:8000${results.release.cover_artwork}`}
+                        alt={results.release.title}
+                        style={{
+                          width: "100%",
+                          height: "250px",
+                          objectFit: "cover",
+                        }}
+                      />
+
+                    )}
+
+                    <div className="track-info">
+
+                      <h2>
+                        {results.release.title}
+                      </h2>
+
+                    </div>
+
+                  </>
 
                 </div>
 
-              )
+              </>
+
             )}
 
-          </div>
+            <br />
 
-        </>
+            <h2>
+              Artist
+            </h2>
 
-      )}
+            <div
+              className="track-card"
+              style={{
+                maxWidth: "350px",
+                cursor: "pointer",
+              }}
+              onClick={() =>
+                navigate(
+                  `/artists/${results.artist.artist_id}`
+                )
+              }
+            >
+
+              {results.artist.profile_image && (
+
+                <img
+                  src={
+                    `http://127.0.0.1:8000${results.artist.profile_image}`
+                  }
+                  alt={
+                    results.artist.artist_name
+                  }
+                  style={{
+                    width: "100%",
+                    height: "250px",
+                    objectFit: "cover",
+                  }}
+                />
+
+              )}
+
+              <div
+                className="track-info"
+              >
+
+                <h2>
+                  {
+                    results.artist.artist_name
+                  }
+                </h2>
+
+              </div>
+
+            </div>
+
+            <br />
+
+            <h2>
+              More From This Release
+            </h2>
+
+            <div className="tracks-grid">
+
+              {results.related_tracks.map(
+                track => (
+
+                  <div
+                    key={
+                      track.track_id
+                    }
+                    className="track-card"
+                    style={{
+                      cursor: "pointer",
+                    }}
+                    onClick={() =>
+                      navigate(
+                        `/tracks/${track.track_id}`
+                      )
+                    }
+                  >
+
+                    <>
+
+                      {track.display_artwork && (
+
+                        <img
+                          src={`http://127.0.0.1:8000${track.display_artwork}`}
+                          alt={track.title}
+                          style={{
+                            width: "100%",
+                            height: "220px",
+                            objectFit: "cover",
+                          }}
+                        />
+
+                      )}
+
+                      <div className="track-info">
+
+                        <h3>
+                          {track.title}
+                        </h3>
+
+                      </div>
+
+                    </>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+
+          </>
+
+        )}
 
     </div>
 

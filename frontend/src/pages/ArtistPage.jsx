@@ -10,7 +10,7 @@ import {
 
 import { Music2 } from "lucide-react";
 
-import { FaInstagram, FaYoutube, FaSpotify,FaGlobe} from "react-icons/fa";
+import { FaInstagram, FaYoutube, FaSpotify, FaGlobe } from "react-icons/fa";
 
 import api from "../services/api";
 
@@ -450,21 +450,47 @@ function ArtistPage() {
               </div>
 
             )}
-
-            <h3
+            <br></br>
+            <div
               style={{
+                padding: "0 15px 15px 15px",
                 textAlign: "center",
               }}
-            > <u>
+            >
 
-              {release.title}</u>
-              <br></br>
-              <br></br>
+              <h3
+                style={{
+                  marginBottom: "10px",
+                }}
+              >
+                {release.title}
+              </h3>
 
-            </h3>
-            <h5 style={{textAlign: "center"}}> 
-              {release.release_type}</h5>
-              <br></br>
+              <p
+                style={{
+                  color: "#aaa",
+                  fontSize: "15px",
+                }}
+              >
+
+                {release.published_at
+                  ? new Date(
+                    release.published_at
+                  ).getFullYear()
+                  : "Draft"}
+
+                {" • "}
+
+                {release.release_type === "ep"
+                  ? "EP"
+                  : release.release_type
+                    ?.charAt(0)
+                    .toUpperCase() +
+                  release.release_type?.slice(1)}
+
+              </p>
+
+            </div>
           </div>
 
         ))}
