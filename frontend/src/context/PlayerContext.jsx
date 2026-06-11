@@ -6,11 +6,18 @@ import {
   useEffect,
 } from "react";
 
+import {
+  useNavigate,
+} from "react-router-dom";
+
 const PlayerContext = createContext();
 
 export function PlayerProvider({
   children,
 }) {
+
+  const navigate =
+    useNavigate();
 
   const audioRef =
     useRef(new Audio());
@@ -219,6 +226,10 @@ export function PlayerProvider({
             nextShuffle[0]
           );
 
+          navigate(
+            `/tracks/${nextShuffle[0].track_id}`
+          );
+
           return;
 
         }
@@ -229,6 +240,10 @@ export function PlayerProvider({
 
         await playTrack(
           queue[0]
+        );
+
+        navigate(
+          `/tracks/${queue[0].track_id}`
         );
 
         return;
@@ -243,11 +258,13 @@ export function PlayerProvider({
       );
 
       await playTrack(
-
         activeQueue[
         nextIndex
         ]
+      );
 
+      navigate(
+        `/tracks/${activeQueue[nextIndex].track_id}`
       );
 
     };
@@ -286,11 +303,13 @@ export function PlayerProvider({
         );
 
         await playTrack(
-
           activeQueue[
           lastIndex
           ]
+        );
 
+        navigate(
+          `/tracks/${activeQueue[lastIndex].track_id}`
         );
 
         return;
@@ -306,11 +325,13 @@ export function PlayerProvider({
       );
 
       await playTrack(
-
         activeQueue[
         previousIndex
         ]
+      );
 
+      navigate(
+        `/tracks/${activeQueue[previousIndex].track_id}`
       );
 
     };
@@ -586,13 +607,19 @@ export function PlayerProvider({
 
     async function handleEnded() {
 
+      const activeQueue =
+
+        shuffleEnabled
+
+          ? shuffledQueue
+
+          : queue;
+
       if (
-        repeatMode ===
-        "one"
+        repeatMode === "one"
       ) {
 
-        audio.currentTime =
-          0;
+        audio.currentTime = 0;
 
         await audio.play();
 
@@ -602,7 +629,7 @@ export function PlayerProvider({
 
       if (
         currentIndex <
-        queue.length - 1
+        activeQueue.length - 1
       ) {
 
         await nextTrack();
@@ -612,23 +639,17 @@ export function PlayerProvider({
       }
 
       if (
-        repeatMode ===
-        "all" &&
-        queue.length > 0
+        repeatMode === "all" &&
+        activeQueue.length > 0
       ) {
 
-        await playQueue(
-          queue,
-          0
-        );
+        await nextTrack();
 
         return;
 
       }
 
-      setIsPlaying(
-        false
-      );
+      setIsPlaying(false);
 
     }
 
@@ -649,6 +670,8 @@ export function PlayerProvider({
   }, [
     currentIndex,
     queue,
+    shuffledQueue,
+    shuffleEnabled,
     repeatMode,
   ]);
 

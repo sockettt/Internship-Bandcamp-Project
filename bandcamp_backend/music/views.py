@@ -5,8 +5,8 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .serializers import (TrackSerializer, UpdateTrackSerializer, CommentSerializer,
 ReleaseSerializer, ReleaseTrackSerializer, PublicReleaseDetailSerializer,  GenreSerializer, 
-CreateReleaseTrackSerializer)
-from .models import Track, Comment, Release, ReleaseTrack, Genre
+CreateReleaseTrackSerializer, PlaylistSerializer, PlaylistDetailSerializer)
+from .models import Track, Comment, Release, ReleaseTrack, Genre, Playlist, PlaylistTrack
 from accounts.permissions import IsArtist
 from accounts.models import ArtistProfile
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -2014,3 +2014,251 @@ class GenreDetailView(APIView):
 
             ]
         })
+
+class CreatePlaylistView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        playlist = Playlist.objects.create(
+            owner=request.user,
+            title=request.data.get("title"),
+            description=request.data.get(
+                "description",
+                ""
+            ),
+            is_public=request.data.get(
+                "is_public",
+                False
+            )
+        )
+
+        return Response(
+            PlaylistSerializer(
+                playlist
+            ).data,
+            status=201
+        )
+
+class MyPlaylistListView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        playlists = (
+            Playlist.objects
+            .filter(
+                owner=request.user
+            )
+            .order_by(
+                "-created_at"
+            )
+        )
+
+        serializer = PlaylistSerializer(
+            playlists,
+            many=True
+        )
+
+        return Response(
+            serializer.data
+        )
+
+class PlaylistDetailView(APIView):
+
+    permission_classes = [AllowAny]
+
+    def get(
+        self,
+        request,
+        playlist_id
+    ):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Playlist not found"
+                },
+                status=404
+            )
+
+        serializer = PlaylistDetailSerializer(
+                playlist
+            )
+
+        return Response(
+            serializer.data
+        )
+
+class DeletePlaylistView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(
+        self,
+        request,
+        playlist_id
+    ):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Playlist not found"
+                },
+                status=404
+            )
+
+        playlist.delete()
+
+        return Response({
+            "message":
+            "Playlist deleted"
+        })
+
+class AddTrackToPlaylistView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(
+        self,
+        request,
+        playlist_id
+    ):
+
+        track_id = request.data.get(
+                "track_id"
+            )
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+            track = Track.objects.get(
+                track_id=track_id
+            )
+
+        except (
+            Playlist.DoesNotExist,
+            Track.DoesNotExist
+        ):
+
+            return Response(
+                {
+                    "error":
+                    "Not found"
+                },
+                status=404
+            )
+
+        next_position = (
+            playlist.playlist_tracks.count()
+            + 1
+        )
+
+        PlaylistTrack.objects.create(
+            playlist=playlist,
+            track=track,
+            position=next_position
+        )
+
+        return Response({
+            "message":
+            "Track added"
+        })
+
+class RemoveTrackFromPlaylistView(
+    APIView
+):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def delete(
+        self,
+        request,
+        playlist_track_id
+    ):
+
+        try:
+
+            playlist_track = (
+                PlaylistTrack.objects.get(
+                    playlist_track_id=
+                    playlist_track_id,
+                    playlist__owner=
+                    request.user
+                )
+            )
+
+        except PlaylistTrack.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Track not found"
+                },
+                status=404
+            )
+
+        playlist_track.delete()
+
+        return Response({
+            "message":
+            "Track removed"
+        })
+
+class LikedSongsView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get(
+        self,
+        request
+    ):
+
+        tracks = (
+            request.user
+            .liked_tracks
+            .all()
+            .order_by(
+                "-created_at"
+            )
+        )
+
+        serializer = TrackSerializer(
+                tracks,
+                many=True,
+                context={
+                    "request":
+                    request
+                }
+            )
+
+        return Response(
+            serializer.data
+        )

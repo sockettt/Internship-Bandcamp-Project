@@ -40,6 +40,12 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 import ForgotPasswordResetPage from "./pages/ForgotPasswordResetPage";
 
+import PlaylistPage from "./pages/PlaylistPage";
+
+import PlaylistDetailPage from "./pages/PlaylistDetailPage";
+
+import LikedSongsPage from "./pages/LikedSongsPage";
+
 function App() {
 
   return (
@@ -128,6 +134,18 @@ function App() {
         />
 
         <Route
+          path="/playlists"
+          element={<PlaylistPage />}
+        />
+
+        <Route
+          path="/playlists/:playlistId"
+          element={
+            <PlaylistDetailPage />
+          }
+        />
+
+        <Route
           path="/account/password"
           element={<PasswordResetPage />}
         />
@@ -140,6 +158,11 @@ function App() {
         <Route
           path="/forgot-password/reset"
           element={<ForgotPasswordResetPage />}
+        />
+
+        <Route
+          path="/liked-songs"
+          element={<LikedSongsPage />}
         />
 
       </Route>

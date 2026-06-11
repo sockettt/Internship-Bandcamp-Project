@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import ReleaseTrack, Track, Release, Comment, Genre
+from .models import ReleaseTrack, Track, Release, Comment, Genre, Playlist, PlaylistTrack
 from mutagen.mp3 import MP3
 
 class TrackSerializer(serializers.ModelSerializer):
@@ -461,3 +461,134 @@ class CreateReleaseTrackSerializer(
             )
 
         return value
+    
+class PlaylistTrackSerializer(serializers.ModelSerializer):
+
+    track_id = serializers.UUIDField(
+        source="track.track_id",
+        read_only=True
+    )
+
+    track_title = serializers.CharField(
+        source="track.title",
+        read_only=True
+    )
+
+    artist_name = serializers.CharField(
+        source="track.artist.artist_name",
+        read_only=True
+    )
+    release_id = serializers.SerializerMethodField()
+
+    artist_id = serializers.UUIDField(
+        source="track.artist.artist_id",
+        read_only=True
+    )
+    duration_seconds = serializers.IntegerField(
+        source="track.duration_seconds",
+        read_only=True
+    )
+
+    class Meta:
+
+        model = PlaylistTrack
+
+        fields = [
+            "playlist_track_id",
+            "track_id",
+            "track_title",
+            "artist_name",
+            "artist_id",
+            "release_id",
+            "duration_seconds",
+            "position"
+        ]
+
+    def get_release_id(self,obj):
+        release_track = (
+            ReleaseTrack.objects
+            .filter(
+                track=obj.track
+            )
+            .first()
+        )
+
+        if release_track:
+
+            return str(
+                release_track.release.release_id
+            )
+
+        return None
+
+class PlaylistSerializer(serializers.ModelSerializer):
+
+    track_count = serializers.SerializerMethodField()
+
+    class Meta:
+
+        model = Playlist
+
+        fields = [
+            "playlist_id",
+            "title",
+            "description",
+            "is_public",
+            "track_count",
+            "created_at"
+        ]
+
+    def get_track_count(
+        self,
+        obj
+    ):
+        return (
+            obj.playlist_tracks.count()
+        )
+
+class PlaylistDetailSerializer(
+    serializers.ModelSerializer
+):
+
+    tracks = serializers.SerializerMethodField()
+
+    owner_username = serializers.CharField(
+            source="owner.username",
+            read_only=True
+        )
+
+    class Meta:
+
+        model = Playlist
+
+        fields = [
+            "playlist_id",
+            "title",
+            "description",
+            "is_public",
+            "owner_username",
+            "tracks"
+        ]
+
+    def get_tracks(
+        self,
+        obj
+    ):
+
+        tracks = (
+            obj.playlist_tracks
+            .select_related(
+                "track",
+                "track__artist"
+            )
+            .order_by(
+                "position"
+            )
+        )
+
+        return (
+            PlaylistTrackSerializer(
+                tracks,
+                many=True
+            ).data
+        )

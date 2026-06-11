@@ -338,3 +338,97 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     def __str__(self):
         return f"{self.user.username} commented on {self.track.title}"
+
+class Playlist(models.Model):
+
+    playlist_id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="playlists"
+    )
+
+    title = models.CharField(
+        max_length=200
+    )
+
+    description = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    is_public = models.BooleanField(
+        default=False
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return self.title
+
+class PlaylistTrack(models.Model):
+
+    playlist_track_id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    playlist = models.ForeignKey(
+        Playlist,
+        on_delete=models.CASCADE,
+        related_name="playlist_tracks"
+    )
+
+    track = models.ForeignKey(
+        Track,
+        on_delete=models.CASCADE,
+        related_name="playlist_entries"
+    )
+
+    position = models.PositiveIntegerField()
+
+    added_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        ordering = ["position"]
+
+        constraints = [
+
+            models.UniqueConstraint(
+                fields=[
+                    "playlist",
+                    "track"
+                ],
+                name="unique_track_per_playlist"
+            ),
+
+            models.UniqueConstraint(
+                fields=[
+                    "playlist",
+                    "position"
+                ],
+                name="unique_position_per_playlist"
+            ),
+        ]
+
+    def __str__(self):
+
+        return (
+            f"{self.playlist.title} - "
+            f"{self.track.title}"
+        )

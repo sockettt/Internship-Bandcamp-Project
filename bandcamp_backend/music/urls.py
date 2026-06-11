@@ -4,7 +4,8 @@ from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseV
                     UpdateTrackView, DeleteTrackView, PublicTrackListView,
                     PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
                     CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
-                    UpdateReleaseView, SearchDetailsView)
+                    UpdateReleaseView, SearchDetailsView, CreatePlaylistView, MyPlaylistListView, PlaylistDetailView,
+                    DeletePlaylistView, AddTrackToPlaylistView, RemoveTrackFromPlaylistView, LikedSongsView)
 urlpatterns = [
     path(
         'tracks/',
@@ -153,5 +154,45 @@ urlpatterns = [
         "releases/<uuid:release_id>/reorder/",
         ReorderReleaseTrackView.as_view(),
         name="reorder-release-tracks"
+    ),
+    path(
+        "playlists/create/",
+        CreatePlaylistView.as_view(),
+        name="create-playlist"
+    ),
+
+    path(
+        "playlists/",
+        MyPlaylistListView.as_view(),
+        name="my-playlists"
+    ),
+
+    path(
+        "playlists/<uuid:playlist_id>/",
+        PlaylistDetailView.as_view(),
+        name="playlist-detail"
+    ),
+
+    path(
+        "playlists/<uuid:playlist_id>/delete/",
+        DeletePlaylistView.as_view(),
+        name="delete-playlist"
+    ),
+
+    path(
+        "playlists/<uuid:playlist_id>/add-track/",
+        AddTrackToPlaylistView.as_view(),
+        name="add-track-to-playlist"
+    ),
+
+    path(
+        "playlists/tracks/<uuid:playlist_track_id>/remove/",
+        RemoveTrackFromPlaylistView.as_view(),
+        name="remove-track-from-playlist"
+    ),
+    path(
+        "liked-songs/",
+        LikedSongsView.as_view(),
+        name="liked-songs"
     ),
 ]
