@@ -6,6 +6,7 @@ import {
   Repeat,
   Repeat1,
   Shuffle,
+  Music2,
 } from "lucide-react";
 
 import {
@@ -69,10 +70,10 @@ function MusicPlayer() {
       const isTyping =
 
         active?.tagName ===
-          "INPUT" ||
+        "INPUT" ||
 
         active?.tagName ===
-          "TEXTAREA" ||
+        "TEXTAREA" ||
 
         active?.isContentEditable;
 
@@ -180,59 +181,103 @@ function MusicPlayer() {
 
       <div
         className="player-track-info"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          minWidth: "250px",
+        }}
       >
 
-        <Link
-          to={titleLink}
-          onClick={(e) =>
-            e.stopPropagation()
-          }
-          style={{
-            textDecoration:
-              "none",
-            color: "white",
-          }}
-        >
+        {currentTrack.display_artwork ? (
 
-          <h3
+          <img
+            src={
+              `http://127.0.0.1:8000${currentTrack.display_artwork}`
+            }
+            alt={currentTrack.title}
             style={{
-              margin: 0,
-              cursor: "pointer",
+              width: "56px",
+              height: "56px",
+              borderRadius: "8px",
+              objectFit: "cover",
+              flexShrink: 0,
+            }}
+          />
+
+        ) : (
+
+          <div
+            style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "8px",
+              background:
+                "#222",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              flexShrink: 0,
             }}
           >
 
-            {currentTrack.title}
+            <Music2 size={24} />
 
-          </h3>
+          </div>
 
-        </Link>
+        )}
 
-        <br />
-
-        {currentTrack.artist_id ? (
+        <div>
 
           <Link
-            to={`/artists/${currentTrack.artist_id}`}
+            to={titleLink}
             onClick={(e) =>
               e.stopPropagation()
             }
             style={{
               textDecoration:
                 "none",
-              color:
-                "#b3b3b3",
+              color: "white",
             }}
           >
 
-            <p
+            <h3
               style={{
                 margin: 0,
+                marginBottom: "7px",
                 cursor: "pointer",
               }}
             >
 
-              {currentTrack.artist_name
-                ? currentTrack.artist_name
+              {currentTrack.title}
+
+            </h3>
+
+          </Link>
+
+          {currentTrack.artist_id ? (
+
+            <Link
+              to={`/artists/${currentTrack.artist_id}`}
+              onClick={(e) =>
+                e.stopPropagation()
+              }
+              style={{
+                textDecoration:
+                  "none",
+                color:
+                  "#b3b3b3",
+              }}
+            >
+              <p
+                style={{
+                  margin: 0,
+                  cursor: "pointer",
+                }}
+              >
+
+                {currentTrack.artist_name
+                  ? currentTrack.artist_name
                     .split(" ")
                     .map(
                       word =>
@@ -240,18 +285,24 @@ function MusicPlayer() {
                         word.slice(1)
                     )
                     .join(" ")
-                : "Unknown Artist"}
+                  : "Unknown Artist"}
 
-            </p>
+              </p>
 
-          </Link>
+            </Link>
 
-        ) : (
+          ) : (
 
-          <p>
+            <p
+              style={{
+                margin: 0,
+                color:
+                  "#b3b3b3",
+              }}
+            >
 
-            {currentTrack.artist_name
-              ? currentTrack.artist_name
+              {currentTrack.artist_name
+                ? currentTrack.artist_name
                   .split(" ")
                   .map(
                     word =>
@@ -259,11 +310,13 @@ function MusicPlayer() {
                       word.slice(1)
                   )
                   .join(" ")
-              : "Unknown Artist"}
+                : "Unknown Artist"}
 
-          </p>
+            </p>
 
-        )}
+          )}
+
+        </div>
 
       </div>
 

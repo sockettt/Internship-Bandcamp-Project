@@ -31,6 +31,11 @@ function LibrarySidebar() {
   ] = useState([]);
 
   const [
+    followedArtists,
+    setFollowedArtists,
+  ] = useState([]);
+
+  const [
     showModal,
     setShowModal,
   ] = useState(false);
@@ -38,6 +43,42 @@ function LibrarySidebar() {
   useEffect(() => {
 
     fetchPlaylists();
+
+    fetchFollowedArtists();
+
+    function handleFollowChange() {
+
+      fetchFollowedArtists();
+
+    }
+
+    function handlePlaylistChange() {
+      fetchPlaylists();
+
+    }
+
+    window.addEventListener(
+      "followedArtistsChanged",
+      handleFollowChange
+    );
+
+    window.addEventListener(
+      "playlistsChanged",
+      handlePlaylistChange
+    );
+
+    return () => {
+
+      window.removeEventListener(
+        "followedArtistsChanged",
+        handleFollowChange
+      );
+      window.removeEventListener(
+        "playlistsChanged",
+        handlePlaylistChange
+      );
+
+    };
 
   }, []);
 
@@ -51,6 +92,31 @@ function LibrarySidebar() {
         );
 
       setPlaylists(
+        response.data
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(
+        error
+      );
+
+    }
+
+  }
+
+  async function fetchFollowedArtists() {
+
+    try {
+
+      const response =
+        await api.get(
+          "/music/followed-artists/"
+        );
+
+      setFollowedArtists(
         response.data
       );
 
@@ -112,6 +178,21 @@ function LibrarySidebar() {
         className="library-divider"
       />
 
+      {/* PLAYLISTS */}
+
+      <h4
+        style={{
+          color: "#aaa",
+          marginTop: "15px",
+          marginBottom: "12px",
+          fontSize: "14px",
+        }}
+      >
+
+        Playlists
+
+      </h4>
+
       <div
         className="playlist-list"
       >
@@ -129,11 +210,146 @@ function LibrarySidebar() {
               className="playlist-link"
             >
 
-              <Music2
-                size={16}
-              />
+              {playlist.playlist_display_artwork ? (
 
-              {playlist.title}
+                <img
+                  src={
+                    `http://127.0.0.1:8000${playlist.playlist_display_artwork}`
+                  }
+                  alt={
+                    playlist.title
+                  }
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "6px",
+                    objectFit: "cover",
+                    flexShrink: 0,
+                  }}
+                />
+
+              ) : (
+
+                <div
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "6px",
+                    background:
+                      "linear-gradient(135deg,#8b5cf6,#4c1d95)",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+
+                  <Music2
+                    size={16}
+                  />
+
+                </div>
+
+              )}
+
+              <span>
+
+                {playlist.title}
+
+              </span>
+
+            </Link>
+
+          )
+        )}
+
+      </div>
+
+      <div
+        className="library-divider"
+        style={{
+          marginTop: "16px",
+        }}
+      />
+
+      {/* FOLLOWED ARTISTS */}
+
+      <h4
+        style={{
+          color: "#aaa",
+          marginTop: "15px",
+          marginBottom: "12px",
+          fontSize: "14px",
+        }}
+      >
+
+        Followed Artists
+
+      </h4>
+
+      <div
+        className="playlist-list"
+      >
+
+        {followedArtists.map(
+          artist => (
+
+            <Link
+              key={
+                artist.artist_id
+              }
+              to={
+                `/artists/${artist.artist_id}`
+              }
+              className="playlist-link"
+            >
+
+              {artist.profile_image ? (
+
+                <img
+                  src={
+                    `http://127.0.0.1:8000${artist.profile_image}`
+                  }
+                  alt={
+                    artist.artist_name
+                  }
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    flexShrink: 0,
+                  }}
+                />
+
+              ) : (
+
+                <div
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    background: "#333",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+
+                  <Music2
+                    size={16}
+                  />
+
+                </div>
+
+              )}
+
+              <span>
+
+                {artist.artist_name}
+
+              </span>
 
             </Link>
 

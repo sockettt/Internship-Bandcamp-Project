@@ -1,11 +1,13 @@
 from django.urls import path
-from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, ArtistTrackListView, GenreDetailView, GenreListView, 
-                    MyReleaseListView, PublicReleaseDetailView, PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, ReorderReleaseTrackView, SearchSuggestionsView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, UpdateListeningSessionView, 
-                    UpdateTrackView, DeleteTrackView, PublicTrackListView,
-                    PublicTrackDetailView, StreamTrackView, ToggleLikeTrackView,
-                    CreateCommentView, TrackCommentListView, SearchTrackView, DeleteReleaseView,
-                    UpdateReleaseView, SearchDetailsView, CreatePlaylistView, MyPlaylistListView, PlaylistDetailView,
-                    DeletePlaylistView, AddTrackToPlaylistView, RemoveTrackFromPlaylistView, LikedSongsView)
+from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseView, CreateTrackInReleaseView, 
+                    ArtistTrackListView, GenreDetailView, GenreListView, MyReleaseListView, PublicReleaseDetailView, 
+                    PublicReleaseListView, PublishReleaseView, ReleaseTrackListView, RemovePlaylistCoverView, ReorderReleaseTrackView, RevertPlaylistCoverView, 
+                    SearchSuggestionsView, TopArtistsAPIView, TrackAnalyticsView,TrackDetailView, TrendingTracksView, 
+                    UpdateListeningSessionView, UpdateTrackView, DeleteTrackView, PublicTrackListView, PublicTrackDetailView, 
+                    StreamTrackView, ToggleLikeTrackView, CreateCommentView, TrackCommentListView, SearchTrackView, 
+                    DeleteReleaseView, UpdateReleaseView, SearchDetailsView, CreatePlaylistView, MyPlaylistListView, 
+                    PlaylistDetailView, DeletePlaylistView, AddTrackToPlaylistView, RemoveTrackFromPlaylistView, 
+                    LikedSongsView, UploadPlaylistCoverView, ToggleFollowArtistView, MyFollowedArtistsView)
 urlpatterns = [
     path(
         'tracks/',
@@ -174,6 +176,21 @@ urlpatterns = [
     ),
 
     path(
+        "playlists/<uuid:playlist_id>/cover/",
+        UploadPlaylistCoverView.as_view(),
+        name="upload-playlist-cover"
+    ),
+    path(
+        "playlists/<uuid:playlist_id>/cover/remove/",
+        RemovePlaylistCoverView.as_view()
+    ),
+
+    path(
+        "playlists/<uuid:playlist_id>/cover/revert/",
+        RevertPlaylistCoverView.as_view()
+    ),
+
+    path(
         "playlists/<uuid:playlist_id>/delete/",
         DeletePlaylistView.as_view(),
         name="delete-playlist"
@@ -194,5 +211,13 @@ urlpatterns = [
         "liked-songs/",
         LikedSongsView.as_view(),
         name="liked-songs"
+    ),
+    path(
+        "artists/<uuid:artist_id>/follow/",
+        ToggleFollowArtistView.as_view()
+    ),
+    path(
+        "followed-artists/",
+        MyFollowedArtistsView.as_view()
     ),
 ]

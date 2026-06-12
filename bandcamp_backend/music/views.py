@@ -5,8 +5,8 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .serializers import (TrackSerializer, UpdateTrackSerializer, CommentSerializer,
 ReleaseSerializer, ReleaseTrackSerializer, PublicReleaseDetailSerializer,  GenreSerializer, 
-CreateReleaseTrackSerializer, PlaylistSerializer, PlaylistDetailSerializer)
-from .models import Track, Comment, Release, ReleaseTrack, Genre, Playlist, PlaylistTrack
+CreateReleaseTrackSerializer, PlaylistSerializer, PlaylistDetailSerializer, FollowedArtistSerializer)
+from .models import Track, Comment, Release, ReleaseTrack, Genre, Playlist, PlaylistTrack, FollowedArtist
 from accounts.permissions import IsArtist
 from accounts.models import ArtistProfile
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -2262,3 +2262,270 @@ class LikedSongsView(APIView):
         return Response(
             serializer.data
         )
+
+class UploadPlaylistCoverView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    parser_classes = [
+        MultiPartParser,
+        FormParser
+    ]
+
+    def post(
+        self,
+        request,
+        playlist_id
+    ):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Playlist not found"
+                },
+                status=404
+            )
+
+        cover_artwork = (
+            request.FILES.get(
+                "cover_artwork"
+            )
+        )
+
+        if not cover_artwork:
+
+            return Response(
+                {
+                    "error":
+                    "No image uploaded"
+                },
+                status=400
+            )
+
+        playlist.cover_artwork = (
+            cover_artwork
+        )
+
+        playlist.cover_mode = "custom"
+
+        playlist.save()
+
+        return Response({
+
+            "message":
+            "Playlist cover updated",
+
+            "cover_artwork":
+            playlist.cover_artwork.url
+
+        })
+
+class ToggleFollowArtistView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get(
+        self,
+        request,
+        artist_id
+    ):
+
+        try:
+
+            artist = (
+                ArtistProfile.objects.get(
+                    artist_id=artist_id
+                )
+            )
+
+        except ArtistProfile.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Artist not found"
+                },
+                status=404
+            )
+
+        following = (
+            FollowedArtist.objects.filter(
+                user=request.user,
+                artist=artist
+            )
+            .exists()
+        )
+
+        return Response({
+
+            "following":
+            following
+
+        })
+
+    def post(
+        self,
+        request,
+        artist_id
+    ):
+
+        try:
+
+            artist = (
+                ArtistProfile.objects.get(
+                    artist_id=artist_id
+                )
+            )
+
+        except ArtistProfile.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Artist not found"
+                },
+                status=404
+            )
+
+        followed = (
+            FollowedArtist.objects.filter(
+                user=request.user,
+                artist=artist
+            )
+            .first()
+        )
+
+        if followed:
+
+            followed.delete()
+
+            return Response({
+
+                "following":
+                False
+
+            })
+
+        FollowedArtist.objects.create(
+
+            user=request.user,
+
+            artist=artist
+
+        )
+
+        return Response({
+
+            "following":
+            True
+
+        })
+
+class MyFollowedArtistsView(
+    APIView
+):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get(
+        self,
+        request
+    ):
+
+        followed_artists = (
+
+            FollowedArtist.objects
+
+            .filter(
+                user=request.user
+            )
+
+            .select_related(
+                "artist"
+            )
+
+            .order_by(
+                "-followed_at"
+            )
+
+        )
+
+        serializer = (
+            FollowedArtistSerializer(
+                followed_artists,
+                many=True
+            )
+        )
+
+        return Response(
+            serializer.data
+        )
+
+class RemovePlaylistCoverView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, playlist_id):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {"error": "Playlist not found"},
+                status=404
+            )
+
+        playlist.cover_mode = "none"
+        playlist.save()
+
+        return Response({
+            "message": "Cover removed"
+        })
+
+class RevertPlaylistCoverView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, playlist_id):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {"error": "Playlist not found"},
+                status=404
+            )
+
+        playlist.cover_mode = "auto"
+        playlist.save()
+
+        return Response({
+            "message": "Reverted"
+        })

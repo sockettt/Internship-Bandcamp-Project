@@ -1,6 +1,7 @@
 import {
   useEffect,
   useState,
+  useRef,
 } from "react";
 
 import {
@@ -15,6 +16,8 @@ import {
 import {
   Play,
   Trash2,
+  Music2,
+  Pencil,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -40,6 +43,19 @@ function PlaylistDetailPage() {
     loading,
     setLoading,
   ] = useState(true);
+
+  const [
+    uploadingCover,
+    setUploadingCover,
+  ] = useState(false);
+
+  const [
+    showCoverMenu,
+    setShowCoverMenu,
+  ] = useState(false);
+
+  const fileInputRef =
+    useRef(null);
 
   useEffect(() => {
 
@@ -71,6 +87,138 @@ function PlaylistDetailPage() {
     finally {
 
       setLoading(false);
+
+    }
+
+  }
+
+  async function uploadCover(
+    event
+  ) {
+
+    const file =
+      event.target.files[0];
+
+    if (!file) {
+      return;
+    }
+
+    const formData =
+      new FormData();
+
+    formData.append(
+      "cover_artwork",
+      file
+    );
+
+    try {
+
+      setUploadingCover(
+        true
+      );
+
+      await api.post(
+
+        `/music/playlists/${playlistId}/cover/`,
+
+        formData,
+
+        {
+          headers: {
+            "Content-Type":
+              "multipart/form-data",
+          },
+        }
+
+      );
+
+      fetchPlaylist();
+      window.dispatchEvent(
+        new Event(
+          "playlistsChanged"
+        )
+      );
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to upload cover artwork."
+      );
+
+    }
+
+    finally {
+
+      setUploadingCover(
+        false
+      );
+
+    }
+
+  }
+  async function removeCover() {
+
+    try {
+
+      await api.post(
+        `/music/playlists/${playlistId}/cover/remove/`
+      );
+
+      fetchPlaylist();
+      window.dispatchEvent(
+        new Event(
+          "playlistsChanged"
+        )
+      );
+
+      setShowCoverMenu(
+        false
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to remove cover."
+      );
+
+    }
+
+  }
+  async function revertCover() {
+
+    try {
+
+      await api.post(
+        `/music/playlists/${playlistId}/cover/revert/`
+      );
+
+      fetchPlaylist();
+      window.dispatchEvent(
+        new Event(
+          "playlistsChanged"
+        )
+      );
+
+      setShowCoverMenu(
+        false
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to revert cover."
+      );
 
     }
 
@@ -177,6 +325,9 @@ function PlaylistDetailPage() {
         release_id:
           track.release_id,
 
+        display_artwork:
+          track.display_artwork,
+
       }));
 
     await playQueue(
@@ -212,6 +363,9 @@ function PlaylistDetailPage() {
 
         release_id:
           track.release_id,
+
+        display_artwork:
+          track.display_artwork,
 
       }));
 
@@ -256,60 +410,269 @@ function PlaylistDetailPage() {
       }}
     >
 
-      <h1
+      <div
         style={{
-          fontSize: "3rem",
-          marginBottom: "10px",
+          display: "flex",
+          alignItems: "center",
+          gap: "25px",
+          marginBottom: "40px",
         }}
       >
-        {playlist.title}
-      </h1>
-      <br></br>
 
-      {playlist.description && (
-
-        <h4
+        <div
           style={{
-            color: "#b3b3b3",
-            fontWeight: "normal",
-            marginBottom: "20px",
+            position: "relative",
+            width: "220px",
+            height: "220px",
+            borderRadius: "12px",
+            overflow: "hidden",
+            flexShrink: 0,
+            background: "linear-gradient(135deg,#8b5cf6,#4c1d95)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
           }}
         >
-          {playlist.description}
-        </h4>
 
-      )}
+          {playlist.cover_mode === "custom" &&
+            playlist.cover_artwork ? (
 
-      <p
-        style={{
-          color: "#b3b3b3",
-          fontSize: "1rem",
-          marginBottom: "25px",
-        }}
-      >
+            <img
+              src={`http://127.0.0.1:8000${playlist.cover_artwork}`}
+              alt={playlist.title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+            />
 
-        {playlist.owner_username}
+          ) : playlist.cover_mode === "auto" &&
+            playlist.tracks.length > 0 &&
+            playlist.tracks[0]?.display_artwork ? (
 
-        {" • "}
+            <img
+              src={
+                `http://127.0.0.1:8000${playlist.tracks[0].display_artwork}`
+              }
+              alt={playlist.title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+            />
 
-        {playlist.tracks.length}
+          ) : (
 
-        {" "}
+            <Music2
+              size={90}
+            />
 
-        {playlist.tracks.length === 1
-          ? "song"
-          : "songs"}
+          )}
 
-        {playlist.tracks.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: "10px",
+              right: "10px",
+            }}
+          >
 
-          <>
+            <button
+              onClick={() =>
+                setShowCoverMenu(
+                  !showCoverMenu
+                )
+              }
+              style={{
+                background:
+                  "rgba(0,0,0,0.8)",
+                border: "none",
+                borderRadius: "50%",
+                padding: "10px",
+                cursor: "pointer",
+                color: "white",
+              }}
+            >
+
+              <Pencil
+                size={18}
+              />
+
+            </button>
+
+            {showCoverMenu && (
+
+              <div
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  bottom: "55px",
+                  background: "#222",
+                  border: "1px solid #444",
+                  borderRadius: "8px",
+                  minWidth: "180px",
+                  overflow: "hidden",
+                }}
+              >
+
+                <button
+                  onClick={() =>
+                    fileInputRef.current.click()
+                  }
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    background: "none",
+                    border: "none",
+                    color: "white",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  Upload Image
+                </button>
+
+                {playlist.cover_mode !==
+                  "auto" && (
+
+                    <button
+                      onClick={
+                        revertCover
+                      }
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        background: "none",
+                        border: "none",
+                        color: "white",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      Revert To Original
+                    </button>
+
+                  )}
+
+                {playlist.cover_mode !== "none" && (
+
+                  <button
+                    onClick={removeCover}
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      background: "none",
+                      border: "none",
+                      color: "white",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    Remove Image
+                  </button>
+
+                )}
+
+              </div>
+
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={
+                uploadCover
+              }
+              style={{
+                display: "none",
+              }}
+            />
+
+          </div>
+
+        </div>
+
+        <div>
+
+          <p>
+            Playlist
+          </p>
+          {uploadingCover && (
+
+            <p
+              style={{
+                color: "#8b5cf6",
+                marginBottom: "10px",
+              }}
+            >
+
+              Uploading cover...
+
+            </p>
+
+          )}
+
+          <h1
+            style={{
+              fontSize: "4rem",
+              margin: 0,
+            }}
+          >
+
+            {playlist.title}
+
+          </h1>
+
+          <br />
+
+          {playlist.description && (
+
+            <p
+              style={{
+                color: "#b3b3b3",
+                marginBottom: "15px",
+              }}
+            >
+              {playlist.description}
+            </p>
+
+          )}
+
+          <p
+            style={{
+              color: "#aaa",
+            }}
+          >
+
+            {playlist.owner_username}
+
             {" • "}
-            {formatDuration()}
-          </>
 
-        )}
+            {playlist.tracks.length}
 
-      </p>
+            {" "}
+
+            {playlist.tracks.length === 1
+              ? "song"
+              : "songs"}
+
+            {playlist.tracks.length > 0 && (
+
+              <>
+                {" • "}
+                {formatDuration()}
+              </>
+
+            )}
+
+          </p>
+
+        </div>
+
+      </div>
 
       <button
         onClick={
@@ -389,9 +752,7 @@ function PlaylistDetailPage() {
 
                 {track.position}
 
-                .
-
-                {" "}
+                .{" "}
 
                 {track.track_title}
 
@@ -442,14 +803,15 @@ function PlaylistDetailPage() {
               </button>
 
             </div>
-
           )
         )
-
       )}
-
+      <div
+        style={{
+          height: "100px",
+        }}
+      />
     </div>
-
   );
 
 }

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import ReleaseTrack, Track, Release, Comment, Genre, Playlist, PlaylistTrack
+from .models import ReleaseTrack, Track, Release, Comment, Genre, Playlist, PlaylistTrack, FollowedArtist
 from mutagen.mp3 import MP3
 
 class TrackSerializer(serializers.ModelSerializer):
@@ -488,6 +488,7 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
         source="track.duration_seconds",
         read_only=True
     )
+    display_artwork = serializers.SerializerMethodField()
 
     class Meta:
 
@@ -500,6 +501,7 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
             "artist_name",
             "artist_id",
             "release_id",
+            "display_artwork",
             "duration_seconds",
             "position"
         ]
@@ -520,10 +522,45 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
             )
 
         return None
+    
+    def get_display_artwork(
+        self,
+        obj
+    ):
+
+        release_track = (
+            ReleaseTrack.objects
+            .filter(
+                track=obj.track
+            )
+            .select_related(
+                "release"
+            )
+            .first()
+        )
+
+        if (
+            release_track and
+            release_track.release.cover_artwork
+        ):
+
+            return (
+                release_track
+                .release
+                .cover_artwork.url
+            )
+
+        return None
 
 class PlaylistSerializer(serializers.ModelSerializer):
 
     track_count = serializers.SerializerMethodField()
+
+    playlist_display_artwork = serializers.SerializerMethodField()
+
+    cover_artwork = serializers.ImageField( read_only=True)
+
+    cover_mode = serializers.CharField(read_only=True)
 
     class Meta:
 
@@ -534,6 +571,9 @@ class PlaylistSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "is_public",
+            "cover_artwork",
+            "cover_mode",
+            "playlist_display_artwork",
             "track_count",
             "created_at"
         ]
@@ -545,10 +585,59 @@ class PlaylistSerializer(serializers.ModelSerializer):
         return (
             obj.playlist_tracks.count()
         )
+    
+    def get_playlist_display_artwork(
+        self,
+        obj
+    ):
 
-class PlaylistDetailSerializer(
-    serializers.ModelSerializer
-):
+        if (
+            obj.cover_mode == "custom"
+            and obj.cover_artwork
+        ):
+
+            return (
+                obj.cover_artwork.url
+            )
+
+        if obj.cover_mode == "none":
+
+            return None
+
+        first_track = (
+            obj.playlist_tracks
+            .select_related("track")
+            .order_by("position")
+            .first()
+        )
+
+        if first_track:
+
+            release_track = (
+                ReleaseTrack.objects
+                .filter(
+                    track=first_track.track
+                )
+                .select_related(
+                    "release"
+                )
+                .first()
+            )
+
+            if (
+                release_track and
+                release_track.release.cover_artwork
+            ):
+
+                return (
+                    release_track
+                    .release
+                    .cover_artwork.url
+                )
+
+        return None
+
+class PlaylistDetailSerializer(serializers.ModelSerializer):
 
     tracks = serializers.SerializerMethodField()
 
@@ -556,6 +645,9 @@ class PlaylistDetailSerializer(
             source="owner.username",
             read_only=True
         )
+    cover_artwork = serializers.ImageField(read_only=True)
+    playlist_display_artwork = serializers.SerializerMethodField()
+    cover_mode = serializers.CharField(read_only=True)
 
     class Meta:
 
@@ -566,6 +658,9 @@ class PlaylistDetailSerializer(
             "title",
             "description",
             "is_public",
+            "cover_artwork",
+            "cover_mode",
+            "playlist_display_artwork",
             "owner_username",
             "tracks"
         ]
@@ -592,3 +687,95 @@ class PlaylistDetailSerializer(
                 many=True
             ).data
         )
+    
+    def get_playlist_display_artwork(
+        self,
+        obj
+    ):
+
+        if (
+            obj.cover_mode == "custom"
+            and obj.cover_artwork
+        ):
+
+            return (
+                obj.cover_artwork.url
+            )
+
+        if obj.cover_mode == "none":
+
+            return None
+
+        first_track = (
+            obj.playlist_tracks
+            .select_related("track")
+            .order_by("position")
+            .first()
+        )
+
+        if first_track:
+
+            release_track = (
+                ReleaseTrack.objects
+                .filter(
+                    track=first_track.track
+                )
+                .select_related(
+                    "release"
+                )
+                .first()
+            )
+
+            if (
+                release_track and
+                release_track.release.cover_artwork
+            ):
+
+                return (
+                    release_track
+                    .release
+                    .cover_artwork.url
+                )
+
+        return None
+
+class FollowedArtistSerializer(
+    serializers.ModelSerializer
+):
+
+    artist_id = serializers.UUIDField(
+        source="artist.artist_id",
+        read_only=True
+    )
+
+    artist_name = serializers.CharField(
+        source="artist.artist_name",
+        read_only=True
+    )
+
+    profile_image = serializers.SerializerMethodField()
+
+    class Meta:
+
+        model = FollowedArtist
+
+        fields = [
+            "artist_id",
+            "artist_name",
+            "profile_image"
+        ]
+
+    def get_profile_image(
+        self,
+        obj
+    ):
+
+        if obj.artist.profile_image:
+
+            return (
+                obj.artist
+                .profile_image
+                .url
+            )
+
+        return None

@@ -84,14 +84,21 @@ function LikedSongsPage() {
       tracks.map(track => ({
         track_id:
           track.track_id,
+
         title:
           track.title,
+
         artist_name:
           track.artist_name,
+
         artist_id:
           track.artist_id,
+
         release_id:
           track.release_id,
+
+        display_artwork:
+          track.display_artwork,
       }));
 
     await playQueue(
@@ -114,14 +121,21 @@ function LikedSongsPage() {
       tracks.map(track => ({
         track_id:
           track.track_id,
+
         title:
           track.title,
+
         artist_name:
           track.artist_name,
+
         artist_id:
           track.artist_id,
+
         release_id:
           track.release_id,
+
+        display_artwork:
+          track.display_artwork,
       }));
 
     await playQueue(
@@ -256,8 +270,13 @@ function LikedSongsPage() {
       </button>
 
       <hr />
+      <br></br>
 
-      <br />
+      <h2>
+        Tracks
+      </h2>
+
+      <br></br>
 
       {tracks.length === 0 ? (
 
@@ -315,7 +334,11 @@ function LikedSongsPage() {
         )
 
       )}
-
+      <div
+        style={{
+          height: "100px",
+        }}
+      />
     </div>
 
   );

@@ -193,6 +193,9 @@ function TrackDetailPage() {
       release_id:
         track.release_id,
 
+      display_artwork:
+        track.display_artwork,
+
     });
 
   }

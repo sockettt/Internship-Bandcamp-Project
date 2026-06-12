@@ -44,6 +44,11 @@ function ArtistPage() {
     setLoading] =
     useState(true);
 
+  const [
+    isFollowing,
+    setIsFollowing,
+  ] = useState(false);
+
   useEffect(() => {
 
     fetchArtist();
@@ -102,6 +107,29 @@ function ArtistPage() {
 
       if (token) {
 
+        try {
+
+          const followResponse =
+            await api.get(
+              `/music/artists/${artistId}/follow/`
+            );
+
+          setIsFollowing(
+            followResponse.data.following
+          );
+
+        }
+
+        catch (error) {
+
+          console.error(error);
+
+        }
+
+      }
+
+      if (token) {
+
         const analyticsResponse =
           await api.get(
             `/music/artists/${artistId}/analytics/`,
@@ -130,6 +158,38 @@ function ArtistPage() {
       setLoading(false);
 
     }
+  }
+
+  async function toggleFollow() {
+
+    try {
+
+      const response =
+        await api.post(
+          `/music/artists/${artistId}/follow/`
+        );
+
+      setIsFollowing(
+        response.data.following
+      );
+      window.dispatchEvent(
+        new Event(
+          "followedArtistsChanged"
+        )
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Please login first."
+      );
+
+    }
+
   }
 
   if (loading) {
@@ -162,7 +222,15 @@ function ArtistPage() {
           display: "flex",
           gap: "40px",
           alignItems: "center",
-          marginBottom: "50px",
+
+          padding: "50px",
+
+          marginLeft: "-30px",
+          marginRight: "-30px",
+          marginTop: "-30px",
+
+          background:
+            "linear-gradient(180deg,#121212 0%,#FFD700 35%,#121212 100%)",
         }}
       >
 
@@ -197,14 +265,58 @@ function ArtistPage() {
 
         <div>
 
-          <h1>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "15px",
+              marginBottom: "10px",
+            }}
+          >
 
-            {artist.artist_name}
+            <h1
+              style={{
+                margin: 0,
+                color: "black"
+              }}
+            >
 
-          </h1>
+              {artist.artist_name}
+
+            </h1>
+
+            <button
+              onClick={toggleFollow}
+              style={{
+                padding: "10px 18px",
+                borderRadius: "999px",
+                border:
+                  isFollowing
+                    ? "1px solid #666"
+                    : "none",
+                background:
+                  isFollowing
+                    ? "transparent"
+                    : "#8b5cf6",
+                color: "black",
+                cursor: "pointer",
+                fontWeight: "bold",
+              }}
+            >
+
+              {isFollowing
+                ? "Following"
+                : "Follow"}
+
+            </button>
+
+          </div>
 
           <p
             className="artist-bio"
+            style={{
+              color: "black"
+            }}
           >
 
             {
@@ -517,7 +629,11 @@ function ArtistPage() {
         ))}
 
       </div>
-
+      <div
+        style={{
+          height: "100px",
+        }}
+      />
     </div>
 
   );

@@ -341,6 +341,16 @@ class Comment(models.Model):
 
 class Playlist(models.Model):
 
+    cover_mode = models.CharField(
+        max_length=10,
+        choices=[
+            ("auto", "Auto"),
+            ("custom", "Custom"),
+            ("none", "None"),
+        ],
+        default="auto"
+    )
+
     playlist_id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -364,6 +374,12 @@ class Playlist(models.Model):
 
     is_public = models.BooleanField(
         default=False
+    )
+
+    cover_artwork = models.ImageField(
+        upload_to="playlist_covers/",
+        blank=True,
+        null=True
     )
 
     created_at = models.DateTimeField(
@@ -431,4 +447,49 @@ class PlaylistTrack(models.Model):
         return (
             f"{self.playlist.title} - "
             f"{self.track.title}"
+        )
+
+class FollowedArtist(models.Model):
+
+    followed_artist_id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="followed_artists"
+    )
+
+    artist = models.ForeignKey(
+        ArtistProfile,
+        on_delete=models.CASCADE,
+        related_name="followers"
+    )
+
+    followed_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        constraints = [
+
+            models.UniqueConstraint(
+                fields=[
+                    "user",
+                    "artist"
+                ],
+                name="unique_followed_artist"
+            )
+
+        ]
+
+    def __str__(self):
+
+        return (
+            f"{self.user.username} follows "
+            f"{self.artist.artist_name}"
         )
