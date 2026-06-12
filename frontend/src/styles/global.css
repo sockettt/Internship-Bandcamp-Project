@@ -645,3 +645,237 @@ button {
   background: #2a2a2a;
 }
 
+.content-layout {
+
+  display: flex;
+
+  min-height: calc(
+    100vh - 160px
+  );
+
+}
+
+.library-sidebar {
+
+  width: 320px;
+
+  background: #121212;
+
+  border-right:
+    1px solid #222;
+
+  padding: 20px;
+
+  flex-shrink: 0;
+
+}
+
+.main-content {
+
+  flex: 1;
+
+  overflow-y: auto;
+
+  padding: 20px;
+
+}
+
+.library-header {
+
+  margin-bottom: 20px;
+
+}
+
+.create-playlist-btn {
+
+  width: 100%;
+
+  padding: 12px;
+
+  border: none;
+
+  border-radius: 8px;
+
+  background: #8b5cf6;
+
+  color: white;
+
+  cursor: pointer;
+
+  font-weight: bold;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 8px;
+
+  margin-bottom: 15px;
+
+}
+
+.liked-songs-link {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  color: white;
+
+  text-decoration: none;
+
+  padding: 10px;
+
+  border-radius: 8px;
+
+}
+
+.liked-songs-link:hover {
+
+  background: #1f1f1f;
+
+}
+
+.library-divider {
+
+  height: 1px;
+
+  background: #2a2a2a;
+
+  margin: 20px 0;
+
+}
+
+.playlist-list {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+
+}
+
+.playlist-link {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  color: white;
+
+  text-decoration: none;
+
+  padding: 10px;
+
+  border-radius: 8px;
+
+}
+
+.playlist-link:hover {
+
+  background: #1f1f1f;
+
+}
+
+.modal-overlay {
+
+  position: fixed;
+
+  inset: 0;
+
+  background:
+    rgba(0,0,0,0.7);
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  z-index: 9999;
+
+}
+
+.playlist-modal {
+
+  background: #181818;
+
+  padding: 25px;
+
+  border-radius: 12px;
+
+  width: 450px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 15px;
+
+}
+
+.playlist-modal input,
+.playlist-modal textarea {
+
+  width: 100%;
+
+  padding: 12px;
+
+  background: #282828;
+
+  color: white;
+
+  border: none;
+
+  border-radius: 8px;
+
+}
+
+.modal-actions {
+
+  display: flex;
+
+  justify-content: flex-end;
+
+  gap: 10px;
+
+}
+
+.cancel-btn {
+
+  background: #333;
+
+  color: white;
+
+  border: none;
+
+  padding: 10px 20px;
+
+  border-radius: 8px;
+
+  cursor: pointer;
+
+}
+
+.create-btn {
+
+  background: #8b5cf6;
+
+  color: white;
+
+  border: none;
+
+  padding: 10px 20px;
+
+  border-radius: 8px;
+
+  cursor: pointer;
+
+}

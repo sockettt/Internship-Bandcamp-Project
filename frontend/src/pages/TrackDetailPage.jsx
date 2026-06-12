@@ -22,6 +22,9 @@ import api from "../services/api";
 import CommentsSection
   from "../components/CommentsSection";
 
+import AddToPlaylistModal
+  from "../components/AddToPlaylistModal";
+
 import {
   usePlayer,
 } from "../context/PlayerContext";
@@ -63,9 +66,9 @@ function TrackDetailPage() {
   ] = useState(false);
 
   const [
-    playlists,
-    setPlaylists,
-  ] = useState([]);
+    showPlaylistModal,
+    setShowPlaylistModal,
+  ] = useState(false);
 
   useEffect(() => {
 
@@ -94,11 +97,15 @@ function TrackDetailPage() {
         response.data.liked_by_user
       );
 
-    } catch (error) {
+    }
+
+    catch (error) {
 
       console.error(error);
 
-    } finally {
+    }
+
+    finally {
 
       setLoading(false);
 
@@ -124,7 +131,9 @@ function TrackDetailPage() {
         "Track liked"
       );
 
-    } catch (error) {
+    }
+
+    catch (error) {
 
       console.error(error);
 
@@ -136,102 +145,11 @@ function TrackDetailPage() {
 
   }
 
-  async function fetchPlaylists() {
+  function addToPlaylist() {
 
-    try {
-
-      const response =
-        await api.get(
-          "/music/playlists/"
-        );
-
-      return response.data;
-
-    } catch (error) {
-
-      console.error(error);
-
-      return [];
-
-    }
-
-  }
-
-  async function addToPlaylist() {
-
-    try {
-
-      const playlistData =
-        await fetchPlaylists();
-
-      if (
-        playlistData.length === 0
-      ) {
-
-        alert(
-          "You don't have any playlists."
-        );
-
-        return;
-
-      }
-
-      const playlistList =
-        playlistData
-          .map(
-            (playlist, index) =>
-              `${index + 1}. ${playlist.title}`
-          )
-          .join("\n");
-
-      const choice =
-        prompt(
-          `Select Playlist:\n\n${playlistList}`
-        );
-
-      if (!choice) {
-        return;
-      }
-
-      const selectedPlaylist =
-        playlistData[
-        Number(choice) - 1
-        ];
-
-      if (!selectedPlaylist) {
-
-        alert(
-          "Invalid playlist."
-        );
-
-        return;
-
-      }
-
-      await api.post(
-
-        `/music/playlists/${selectedPlaylist.playlist_id}/add-track/`,
-
-        {
-          track_id:
-            track.track_id,
-        }
-
-      );
-
-      alert(
-        "Track added successfully!"
-      );
-
-    } catch (error) {
-
-      console.error(error);
-
-      alert(
-        "Failed to add track."
-      );
-
-    }
+    setShowPlaylistModal(
+      true
+    );
 
   }
 
@@ -302,8 +220,6 @@ function TrackDetailPage() {
   return (
 
     <div className="track-detail-page">
-
-      {/* BACK BUTTON */}
 
       <div
         style={{
@@ -540,6 +456,20 @@ function TrackDetailPage() {
 
       <CommentsSection
         trackId={trackId}
+      />
+
+      <AddToPlaylistModal
+        isOpen={
+          showPlaylistModal
+        }
+        onClose={() =>
+          setShowPlaylistModal(
+            false
+          )
+        }
+        trackId={
+          track.track_id
+        }
       />
 
     </div>
