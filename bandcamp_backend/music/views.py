@@ -2134,6 +2134,56 @@ class DeletePlaylistView(APIView):
             "Playlist deleted"
         })
 
+class UpdatePlaylistView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def put(
+        self,
+        request,
+        playlist_id
+    ):
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+        except Playlist.DoesNotExist:
+
+            return Response(
+                {
+                    "error":
+                    "Playlist not found"
+                },
+                status=404
+            )
+
+        playlist.title = request.data.get(
+            "title",
+            playlist.title
+        )
+
+        playlist.description = request.data.get(
+            "description",
+            playlist.description
+        )
+
+        playlist.save()
+
+        return Response({
+
+            "message":
+            "Playlist updated",
+
+            "playlist": PlaylistSerializer(
+                playlist
+            ).data
+
+        })
+
 class AddTrackToPlaylistView(APIView):
 
     permission_classes = [IsAuthenticated]

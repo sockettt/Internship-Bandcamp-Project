@@ -12,10 +12,14 @@ import {
   Plus,
   Heart,
   Music2,
+  MoreHorizontal,
 } from "lucide-react";
 
 import CreatePlaylistModal
   from "./CreatePlaylistModal";
+
+import EditPlaylistModal
+  from "./EditPlaylistModal";
 
 import api
   from "../services/api";
@@ -39,6 +43,16 @@ function LibrarySidebar() {
     showModal,
     setShowModal,
   ] = useState(false);
+
+  const [
+    editingPlaylist,
+    setEditingPlaylist,
+  ] = useState(null);
+
+  const [
+    openMenuId,
+    setOpenMenuId,
+  ] = useState(null);
 
   useEffect(() => {
 
@@ -200,65 +214,231 @@ function LibrarySidebar() {
         {playlists.map(
           playlist => (
 
-            <Link
+            <div
               key={
                 playlist.playlist_id
               }
-              to={
-                `/playlists/${playlist.playlist_id}`
-              }
-              className="playlist-link"
+              style={{
+                position: "relative",
+              }}
             >
 
-              {playlist.playlist_display_artwork ? (
+              <Link
+                to={
+                  `/playlists/${playlist.playlist_id}`
+                }
+                className="playlist-link"
+              >
 
-                <img
-                  src={
-                    `http://127.0.0.1:8000${playlist.playlist_display_artwork}`
-                  }
-                  alt={
-                    playlist.title
-                  }
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "6px",
-                    objectFit: "cover",
-                    flexShrink: 0,
-                  }}
-                />
+                {playlist.playlist_display_artwork ? (
 
-              ) : (
-
-                <div
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "6px",
-                    background:
-                      "linear-gradient(135deg,#8b5cf6,#4c1d95)",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    flexShrink: 0,
-                  }}
-                >
-
-                  <Music2
-                    size={16}
+                  <img
+                    src={
+                      `http://127.0.0.1:8000${playlist.playlist_display_artwork}`
+                    }
+                    alt={
+                      playlist.title
+                    }
+                    style={{
+                      width: "36px",
+                      height: "36px",
+                      borderRadius: "6px",
+                      objectFit: "cover",
+                      flexShrink: 0,
+                    }}
                   />
 
-                </div>
+                ) : (
 
-              )}
+                  <div
+                    style={{
+                      width: "36px",
+                      height: "36px",
+                      borderRadius: "6px",
+                      background:
+                        "linear-gradient(135deg,#8b5cf6,#4c1d95)",
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      flexShrink: 0,
+                    }}
+                  >
 
-              <span>
+                    <Music2
+                      size={16}
+                    />
 
-                {playlist.title}
+                  </div>
 
-              </span>
+                )}
 
-            </Link>
+                <span>
+
+                  {playlist.title}
+
+                </span>
+
+              </Link>
+
+              <button
+                onClick={(e) => {
+
+                  e.preventDefault();
+
+                  setOpenMenuId(
+
+                    openMenuId ===
+                      playlist.playlist_id
+
+                      ? null
+                      : playlist.playlist_id
+
+                  );
+
+                }}
+                style={{
+                  position: "absolute",
+                  right: "5px",
+                  top: "50%",
+                  transform:
+                    "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  color: "#aaa",
+                  cursor: "pointer",
+                }}
+              >
+
+                <MoreHorizontal
+                  size={18}
+                />
+
+              </button>
+
+              {openMenuId ===
+                playlist.playlist_id && (
+
+                  <div
+                    style={{
+                      position:
+                        "absolute",
+                      right: 0,
+                      top: "100%",
+                      background:
+                        "#222",
+                      border:
+                        "1px solid #444",
+                      borderRadius:
+                        "8px",
+                      overflow:
+                        "hidden",
+                      zIndex: 1000,
+                      minWidth: "160px",
+                    }}
+                  >
+
+                    <button
+                      onClick={() => {
+
+                        setEditingPlaylist(
+                          playlist
+                        );
+
+                        setOpenMenuId(
+                          null
+                        );
+
+                      }}
+                      style={{
+                        width: "100%",
+                        padding:
+                          "10px 15px",
+                        background:
+                          "none",
+                        border:
+                          "none",
+                        color:
+                          "white",
+                        cursor:
+                          "pointer",
+                        textAlign:
+                          "left",
+                      }}
+                    >
+                      Edit Playlist
+                    </button>
+
+                    <button
+                      onClick={async () => {
+
+                        const confirmed =
+                          window.confirm(
+                            "Are you sure you want to delete this playlist?"
+                          );
+
+                        if (
+                          !confirmed
+                        ) {
+                          return;
+                        }
+
+                        try {
+
+                          await api.delete(
+                            `/music/playlists/${playlist.playlist_id}/delete/`
+                          );
+
+                          fetchPlaylists();
+
+                          window.dispatchEvent(
+                            new Event(
+                              "playlistsChanged"
+                            )
+                          );
+
+                          setOpenMenuId(
+                            null
+                          );
+
+                        }
+
+                        catch (error) {
+
+                          console.error(
+                            error
+                          );
+
+                          alert(
+                            "Failed to delete playlist."
+                          );
+
+                        }
+
+                      }}
+                      style={{
+                        width: "100%",
+                        padding:
+                          "10px 15px",
+                        background:
+                          "none",
+                        border:
+                          "none",
+                        color:
+                          "#ef4444",
+                        cursor:
+                          "pointer",
+                        textAlign:
+                          "left",
+                      }}
+                    >
+                      Delete Playlist
+                    </button>
+
+                  </div>
+
+                )}
+
+            </div>
 
           )
         )}
@@ -378,6 +558,36 @@ function LibrarySidebar() {
 
           navigate(
             `/playlists/${newPlaylist.playlist_id}`
+          );
+
+        }}
+
+      />
+
+      <EditPlaylistModal
+
+        open={
+          !!editingPlaylist
+        }
+
+        playlist={
+          editingPlaylist
+        }
+
+        onClose={() =>
+          setEditingPlaylist(
+            null
+          )
+        }
+
+        onUpdated={() => {
+
+          fetchPlaylists();
+
+          window.dispatchEvent(
+            new Event(
+              "playlistsChanged"
+            )
           );
 
         }}

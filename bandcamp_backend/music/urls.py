@@ -7,7 +7,7 @@ from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseV
                     StreamTrackView, ToggleLikeTrackView, CreateCommentView, TrackCommentListView, SearchTrackView, 
                     DeleteReleaseView, UpdateReleaseView, SearchDetailsView, CreatePlaylistView, MyPlaylistListView, 
                     PlaylistDetailView, DeletePlaylistView, AddTrackToPlaylistView, RemoveTrackFromPlaylistView, 
-                    LikedSongsView, UploadPlaylistCoverView, ToggleFollowArtistView, MyFollowedArtistsView)
+                    LikedSongsView, UploadPlaylistCoverView, ToggleFollowArtistView, MyFollowedArtistsView, UpdatePlaylistView)
 urlpatterns = [
     path(
         'tracks/',
@@ -188,6 +188,12 @@ urlpatterns = [
     path(
         "playlists/<uuid:playlist_id>/cover/revert/",
         RevertPlaylistCoverView.as_view()
+    ),
+
+    path(
+        "playlists/<uuid:playlist_id>/update/",
+        UpdatePlaylistView.as_view(),
+        name="update-playlist"
     ),
 
     path(

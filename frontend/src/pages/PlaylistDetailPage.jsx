@@ -22,6 +22,9 @@ import {
 
 import api from "../services/api";
 
+import EditPlaylistModal
+  from "../components/EditPlaylistModal";
+
 function PlaylistDetailPage() {
 
   const { playlistId } =
@@ -56,6 +59,11 @@ function PlaylistDetailPage() {
 
   const fileInputRef =
     useRef(null);
+
+  const [
+    editingPlaylist,
+    setEditingPlaylist,
+  ] = useState(false);
 
   useEffect(() => {
 
@@ -221,6 +229,57 @@ function PlaylistDetailPage() {
       );
 
     }
+
+  }
+
+  async function deletePlaylist() {
+
+    const confirmed =
+      window.confirm(
+        "Are you sure you want to delete this playlist?"
+      );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+
+      await api.delete(
+        `/music/playlists/${playlistId}/delete/`
+      );
+
+      window.dispatchEvent(
+        new Event(
+          "playlistsChanged"
+        )
+      );
+
+      navigate("/");
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to delete playlist."
+      );
+
+    }
+
+  }
+
+  function handlePlaylistUpdated() {
+
+    fetchPlaylist();
+
+    window.dispatchEvent(
+      new Event(
+        "playlistsChanged"
+      )
+    );
 
   }
 
@@ -697,6 +756,48 @@ function PlaylistDetailPage() {
         Play Playlist
 
       </button>
+      <br></br>
+      <button
+        onClick={() =>
+          setEditingPlaylist(
+            true
+          )
+        }
+        style={{
+          padding: "12px 24px",
+          background: "#333",
+          color: "white",
+          border: "none",
+          borderRadius: "8px",
+          cursor: "pointer",
+          fontWeight: "bold",
+          marginLeft: "12px",
+        }}
+      >
+
+        Edit Playlist
+
+      </button>
+
+      <button
+        onClick={
+          deletePlaylist
+        }
+        style={{
+          padding: "12px 24px",
+          background: "#dc2626",
+          color: "white",
+          border: "none",
+          borderRadius: "8px",
+          cursor: "pointer",
+          fontWeight: "bold",
+          marginLeft: "12px",
+        }}
+      >
+
+        Delete Playlist
+
+      </button>
 
       <br />
       <br />
@@ -810,6 +911,33 @@ function PlaylistDetailPage() {
         style={{
           height: "100px",
         }}
+      />
+      <EditPlaylistModal
+
+        open={
+          editingPlaylist
+        }
+
+        playlist={
+          playlist
+        }
+
+        onClose={() =>
+          setEditingPlaylist(
+            false
+          )
+        }
+
+        onUpdated={() => {
+
+          handlePlaylistUpdated();
+
+          setEditingPlaylist(
+            false
+          );
+
+        }}
+
       />
     </div>
   );
