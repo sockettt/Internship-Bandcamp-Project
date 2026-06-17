@@ -70,6 +70,12 @@ export function AuthProvider({
 
     });
 
+    window.dispatchEvent(
+      new Event(
+        "authChanged"
+      )
+    );
+
   };
 
   const logout = () => {
@@ -77,6 +83,12 @@ export function AuthProvider({
     localStorage.clear();
 
     setUser(null);
+
+    window.dispatchEvent(
+      new Event(
+        "authChanged"
+      )
+    );
 
   };
 

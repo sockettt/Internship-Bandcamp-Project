@@ -39,7 +39,7 @@ def generate_waveform(audio_path):
                 dtype=np.int16
             )
         # REDUCE DATA SIZE
-        total_samples = 100
+        total_samples = 300
         block_size = max(
             1,
             len(samples) // total_samples

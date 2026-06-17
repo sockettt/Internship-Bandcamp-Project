@@ -58,6 +58,11 @@ export function PlayerProvider({
   ] = useState(0);
 
   const [
+    liveFrequencyData,
+    setLiveFrequencyData,
+  ] = useState([]);
+
+  const [
     repeatMode,
     setRepeatMode,
   ] = useState("off");
@@ -81,6 +86,8 @@ export function PlayerProvider({
 
     const audio =
       audioRef.current;
+    
+    
 
     const streamUrl =
       `http://127.0.0.1:8000/api/music/tracks/${track.track_id}/stream/`;
@@ -727,6 +734,8 @@ export function PlayerProvider({
 
         currentTime,
         duration,
+
+        liveFrequencyData,
 
         repeatMode,
         cycleRepeatMode,

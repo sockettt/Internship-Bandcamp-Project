@@ -18,6 +18,8 @@ import {
   Trash2,
   Music2,
   Pencil,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -167,6 +169,45 @@ function PlaylistDetailPage() {
     }
 
   }
+
+  async function reorderTrack(
+    playlistTrackId,
+    direction
+  ) {
+
+    try {
+
+      await api.post(
+        `/music/playlists/${playlistId}/reorder/`,
+        {
+          playlist_track_id:
+            playlistTrackId,
+          direction,
+        }
+      );
+
+      fetchPlaylist();
+
+      window.dispatchEvent(
+        new Event(
+          "playlistsChanged"
+        )
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to reorder track."
+      );
+
+    }
+
+  }
+
   async function removeCover() {
 
     try {
@@ -863,45 +904,89 @@ function PlaylistDetailPage() {
 
               </div>
 
-              <button
-                onClick={(e) => {
-
-                  e.stopPropagation();
-
-                  removeTrack(
-                    track.playlist_track_id
-                  );
-
-                }}
+              <div
                 style={{
-                  background:
-                    "#dc2626",
-                  color:
-                    "white",
-                  border:
-                    "none",
-                  borderRadius:
-                    "6px",
-                  padding:
-                    "8px 12px",
-                  cursor:
-                    "pointer",
-                  display:
-                    "flex",
-                  alignItems:
-                    "center",
-                  gap:
-                    "6px",
+                  display: "flex",
+                  gap: "8px",
                 }}
               >
 
-                <Trash2
-                  size={16}
-                />
+                <button
+                  onClick={(e) => {
 
-                Remove
+                    e.stopPropagation();
 
-              </button>
+                    reorderTrack(
+                      track.playlist_track_id,
+                      "up"
+                    );
+
+                  }}
+                  style={{
+                    background: "#333",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <ArrowUp size={16} />
+                </button>
+
+                <button
+                  onClick={(e) => {
+
+                    e.stopPropagation();
+
+                    reorderTrack(
+                      track.playlist_track_id,
+                      "down"
+                    );
+
+                  }}
+                  style={{
+                    background: "#333",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <ArrowDown size={16} />
+                </button>
+
+                <button
+                  onClick={(e) => {
+
+                    e.stopPropagation();
+
+                    removeTrack(
+                      track.playlist_track_id
+                    );
+
+                  }}
+                  style={{
+                    background: "#dc2626",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 12px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+
+                  <Trash2 size={16} />
+
+                  Remove
+
+                </button>
+
+              </div>
 
             </div>
           )

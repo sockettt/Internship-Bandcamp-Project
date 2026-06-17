@@ -7,7 +7,8 @@ from .views import (ArtistAnalyticsView, ArtistReleaseDetailView, CreateReleaseV
                     StreamTrackView, ToggleLikeTrackView, CreateCommentView, TrackCommentListView, SearchTrackView, 
                     DeleteReleaseView, UpdateReleaseView, SearchDetailsView, CreatePlaylistView, MyPlaylistListView, 
                     PlaylistDetailView, DeletePlaylistView, AddTrackToPlaylistView, RemoveTrackFromPlaylistView, 
-                    LikedSongsView, UploadPlaylistCoverView, ToggleFollowArtistView, MyFollowedArtistsView, UpdatePlaylistView)
+                    LikedSongsView, UploadPlaylistCoverView, ToggleFollowArtistView, MyFollowedArtistsView, UpdatePlaylistView,
+                    ReorderPlaylistTrackView)
 urlpatterns = [
     path(
         'tracks/',
@@ -225,5 +226,10 @@ urlpatterns = [
     path(
         "followed-artists/",
         MyFollowedArtistsView.as_view()
+    ),
+    path(
+        "playlists/<uuid:playlist_id>/reorder/",
+        ReorderPlaylistTrackView.as_view(),
+        name="reorder-playlist-tracks"
     ),
 ]

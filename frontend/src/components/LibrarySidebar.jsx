@@ -56,9 +56,18 @@ function LibrarySidebar() {
 
   useEffect(() => {
 
-    fetchPlaylists();
+    const token =
+      localStorage.getItem(
+        "accessToken"
+      );
 
-    fetchFollowedArtists();
+    if (token) {
+
+      fetchPlaylists();
+
+      fetchFollowedArtists();
+
+    }
 
     function handleFollowChange() {
 
@@ -68,6 +77,29 @@ function LibrarySidebar() {
 
     function handlePlaylistChange() {
       fetchPlaylists();
+
+    }
+
+    function handleAuthChange() {
+
+      const token =
+        localStorage.getItem(
+          "accessToken"
+        );
+
+      if (!token) {
+
+        setPlaylists([]);
+
+        setFollowedArtists([]);
+
+        return;
+
+      }
+
+      fetchPlaylists();
+
+      fetchFollowedArtists();
 
     }
 
@@ -81,6 +113,11 @@ function LibrarySidebar() {
       handlePlaylistChange
     );
 
+    window.addEventListener(
+      "authChanged",
+      handleAuthChange
+    );
+
     return () => {
 
       window.removeEventListener(
@@ -90,6 +127,11 @@ function LibrarySidebar() {
       window.removeEventListener(
         "playlistsChanged",
         handlePlaylistChange
+      );
+
+      window.removeEventListener(
+        "authChanged",
+        handleAuthChange
       );
 
     };

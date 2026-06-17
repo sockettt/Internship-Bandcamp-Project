@@ -52,6 +52,17 @@ api.interceptors.response.use(
             "refreshToken"
           );
 
+        if (!refreshToken) {
+
+          localStorage.clear();
+
+          window.location.href =
+            "/login";
+
+          return Promise.reject(error);
+
+        }
+
         const response =
           await axios.post(
             "http://127.0.0.1:8000/api/accounts/token/refresh/",

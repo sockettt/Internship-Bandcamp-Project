@@ -2579,3 +2579,126 @@ class RevertPlaylistCoverView(APIView):
         return Response({
             "message": "Reverted"
         })
+    
+class ReorderPlaylistTrackView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(
+        self,
+        request,
+        playlist_id
+    ):
+
+        direction = request.data.get(
+            "direction"
+        )
+
+        playlist_track_id = request.data.get(
+            "playlist_track_id"
+        )
+
+        try:
+
+            playlist = Playlist.objects.get(
+                playlist_id=playlist_id,
+                owner=request.user
+            )
+
+            current_track = (
+                PlaylistTrack.objects.get(
+                    playlist_track_id=
+                    playlist_track_id,
+                    playlist=playlist
+                )
+            )
+
+        except (
+            Playlist.DoesNotExist,
+            PlaylistTrack.DoesNotExist
+        ):
+
+            return Response(
+                {
+                    "error":
+                    "Track not found"
+                },
+                status=404
+            )
+
+        if direction == "up":
+
+            swap_track = (
+                PlaylistTrack.objects
+                .filter(
+                    playlist=playlist,
+                    position=
+                    current_track.position - 1
+                )
+                .first()
+            )
+
+        elif direction == "down":
+
+            swap_track = (
+                PlaylistTrack.objects
+                .filter(
+                    playlist=playlist,
+                    position=
+                    current_track.position + 1
+                )
+                .first()
+            )
+
+        else:
+
+            return Response(
+                {
+                    "error":
+                    "Invalid direction"
+                },
+                status=400
+            )
+
+        if not swap_track:
+
+            return Response(
+                {
+                    "message":
+                    "Nothing to reorder"
+                }
+            )
+
+        with transaction.atomic():
+
+            temp_position = 99999
+
+            current_position = (
+                current_track.position
+            )
+
+            swap_position = (
+                swap_track.position
+            )
+
+            current_track.position = (
+                temp_position
+            )
+            current_track.save()
+
+            swap_track.position = (
+                current_position
+            )
+            swap_track.save()
+
+            current_track.position = (
+                swap_position
+            )
+            current_track.save()
+
+        return Response(
+            {
+                "message":
+                "Playlist reordered successfully"
+            }
+        )

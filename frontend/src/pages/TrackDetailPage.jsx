@@ -176,27 +176,7 @@ function TrackDetailPage() {
 
     }
 
-    await playTrack({
-
-      track_id:
-        track.track_id,
-
-      title:
-        track.title,
-
-      artist_name:
-        track.artist_name,
-
-      artist_id:
-        track.artist_id,
-
-      release_id:
-        track.release_id,
-
-      display_artwork:
-        track.display_artwork,
-
-    });
+    await playTrack(track);
 
   }
 

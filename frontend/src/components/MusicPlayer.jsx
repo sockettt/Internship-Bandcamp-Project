@@ -120,6 +120,13 @@ function MusicPlayer() {
   if (!currentTrack) {
     return null;
   }
+  const waveform =
+    currentTrack.waveform_data || [];
+
+  const progressPercent =
+    duration
+      ? (currentTime / duration) * 100
+      : 0;
 
   const formatTime =
     (time) => {
