@@ -24,19 +24,9 @@ function EditTrackPage() {
       title: "",
       description: "",
       genre: "",
-      track_type:
-        "single",
       visibility_status:
         "private",
     });
-
-  const [coverArtwork,
-    setCoverArtwork] =
-    useState(null);
-
-  const [coverPreview,
-    setCoverPreview] =
-    useState(null);
 
   useEffect(() => {
 
@@ -73,28 +63,16 @@ function EditTrackPage() {
         genre:
           response.data.genre ||
           "",
-        track_type:
-          response.data.track_type ||
-          "single",
         visibility_status:
           response.data.visibility_status,
       });
-
-      if (
-        response.data.cover_artwork
-      ) {
-
-        setCoverPreview(
-          `http://127.0.0.1:8000${response.data.cover_artwork}`
-        );
-
-      }
 
     } catch (error) {
 
       console.error(error);
 
     }
+
   }
 
   function handleChange(e) {
@@ -104,6 +82,7 @@ function EditTrackPage() {
       [e.target.name]:
         e.target.value,
     });
+
   }
 
   async function handleSubmit(e) {
@@ -136,27 +115,9 @@ function EditTrackPage() {
       );
 
       data.append(
-        "track_type",
-        formData.track_type
-      );
-
-      data.append(
         "visibility_status",
         formData.visibility_status
       );
-
-      if (
-        formData.track_type ===
-        "single" &&
-        coverArtwork
-      ) {
-
-        data.append(
-          "cover_artwork",
-          coverArtwork
-        );
-
-      }
 
       await api.patch(
         `/music/tracks/${trackId}/update/`,
@@ -180,6 +141,7 @@ function EditTrackPage() {
       console.error(error);
 
     }
+
   }
 
   return (
@@ -190,18 +152,28 @@ function EditTrackPage() {
         Edit Track
       </h1>
 
+      <br></br>
+
       <form
         onSubmit={handleSubmit}
       >
 
+        Name:
+
         <input
           type="text"
           name="title"
+          size="25"
           value={formData.title}
           onChange={
             handleChange
           }
         />
+
+        <br></br>
+        <br></br>
+
+        Description:
 
         <textarea
           name="description"
@@ -213,6 +185,11 @@ function EditTrackPage() {
           }
         />
 
+        <br></br>
+        <br></br>
+
+        Genre:
+
         <input
           type="text"
           name="genre"
@@ -222,87 +199,10 @@ function EditTrackPage() {
           }
         />
 
-        <select
-          name="track_type"
-          value={
-            formData.track_type
-          }
-          onChange={
-            handleChange
-          }
-        >
+        <br></br>
+        <br></br>
 
-          <option value="single">
-            Single
-          </option>
-
-          <option value="album_track">
-            Album Track
-          </option>
-
-        </select>
-
-        {
-
-          formData.track_type ===
-          "single" && (
-
-            <div>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-
-                  const file =
-                    e.target.files[0];
-
-                  setCoverArtwork(
-                    file
-                  );
-
-                  if (file) {
-
-                    setCoverPreview(
-                      URL.createObjectURL(
-                        file
-                      )
-                    );
-
-                  }
-
-                }}
-              />
-
-              {
-
-                coverPreview && (
-
-                  <img
-                    src={
-                      coverPreview
-                    }
-                    alt="Cover Preview"
-                    style={{
-                      width: "200px",
-                      borderRadius:
-                        "8px",
-                      marginTop:
-                        "10px",
-                      display:
-                        "block",
-                    }}
-                  />
-
-                )
-
-              }
-
-            </div>
-
-          )
-
-        }
+        Visibility:
 
         <select
           name="visibility_status"
@@ -328,6 +228,9 @@ function EditTrackPage() {
 
         </select>
 
+        <br></br>
+        <br></br>
+
         <button
           type="submit"
         >
@@ -337,7 +240,9 @@ function EditTrackPage() {
       </form>
 
     </div>
+
   );
+
 }
 
 export default EditTrackPage;

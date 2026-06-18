@@ -389,6 +389,7 @@ function EditArtistProfilePage() {
         </button>
 
       </form>
+      <br></br><br></br><br></br><br></br><br></br><br></br>
 
     </div>
 

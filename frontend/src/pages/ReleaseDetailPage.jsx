@@ -343,7 +343,7 @@ function ReleaseDetailPage() {
 
           <h1>
             {release.title}
-          </h1>
+          </h1> <br></br>
 
           <p>
 
@@ -616,6 +616,7 @@ function ReleaseDetailPage() {
           ))}
 
       </div>
+      <br></br><br></br><br></br><br></br><br></br><br></br>
 
     </div>
 

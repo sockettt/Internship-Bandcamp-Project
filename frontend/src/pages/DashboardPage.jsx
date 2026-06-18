@@ -473,7 +473,7 @@ function DashboardPage() {
       {renderReleaseGrid(
         singles
       )}
-
+      <br></br><br></br><br></br><br></br><br></br><br></br><br></br>
     </div>
 
   );
